@@ -123,9 +123,20 @@
       background: rgba(17, 24, 39, .96); border-top: 1px solid var(--borde);
     }
     .barra-inferior button {
-      flex: 1; min-height: 60px; border: none; border-radius: 16px;
-      background: var(--tarjeta); font-size: 16px; font-weight: 700; line-height: 1.15;
+      flex: 1; min-width: 0; min-height: 60px; border: none; border-radius: 16px; padding: 0 2px;
+      background: var(--tarjeta); font-size: 14px; font-weight: 700; line-height: 1.15;
     }
+
+    /* Escáner */
+    #lector { width: 100%; border-radius: 16px; overflow: hidden; background: #000; min-height: 220px; margin-top: 8px; }
+    #lector video { width: 100% !important; display: block; }
+    .estado-escaner { margin-top: 12px; font-size: 16px; text-align: center; color: var(--gris); min-height: 1.4em; }
+    .estado-escaner.mal { color: var(--rojo); font-weight: 600; }
+    .fila-codigo { display: flex; gap: 8px; align-items: flex-end; }
+    .fila-codigo label { flex: 1; }
+    .fila-codigo button { min-height: 50px; padding: 0 18px; border: none; border-radius: 12px; background: var(--borde); font-weight: 700; }
+    .info-producto { border: 1px solid var(--borde); }
+    .info-producto button { margin-top: 10px; min-height: 44px; padding: 0 14px; border: none; border-radius: 12px; background: var(--borde); font-weight: 700; }
     .barra-inferior button.principal { background: var(--verde); color: #052e16; }
     .barra-inferior .ico { display: block; font-size: 22px; }
 
@@ -279,13 +290,14 @@
     <!-- Lista de comidas -->
     <section id="listaComidas"></section>
 
-    <p class="version">Versión 0.3 · Fase 3</p>
+    <p class="version">Versión 0.4 · Fase 4</p>
   </main>
 
-  <!-- BARRA INFERIOR: las 3 formas de añadir -->
+  <!-- BARRA INFERIOR: las 4 formas de añadir -->
   <nav class="barra-inferior">
     <button id="botonAnadir" class="principal"><span class="ico">＋</span>Manual</button>
-    <button id="botonImportar"><span class="ico">📋</span>De Claude</button>
+    <button id="botonEscanear"><span class="ico">📷</span>Escanear</button>
+    <button id="botonImportar"><span class="ico">📋</span>Claude</button>
     <button id="botonFavoritas"><span class="ico">⭐</span>Favoritas</button>
   </nav>
 
@@ -299,6 +311,8 @@
         <h2 id="tituloFormulario">Añadir comida</h2>
         <span style="width:70px"></span>
       </div>
+
+      <div id="infoProducto" class="vista-previa info-producto oculto"></div>
 
       <div class="titulo-campo">¿Dónde la apunto?</div>
       <div class="bloques-form" id="bloquesForm"></div>
@@ -376,6 +390,29 @@
     </div>
   </div>
 
+  <!-- HOJA 6: escáner de código de barras -->
+  <div id="hojaEscaner" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarEscaner">Cancelar</button>
+        <h2>Escanear</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div id="lector"></div>
+      <div id="estadoEscaner" class="estado-escaner"></div>
+      <label class="boton-secundario" style="display:flex;align-items:center;justify-content:center">
+        📸 Hacer foto del código
+        <input id="fotoCodigo" type="file" accept="image/*" capture="environment" style="display:none">
+      </label>
+      <div class="fila-codigo">
+        <label class="campo">O escribe el número del código
+          <input id="fCodigo" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 8410000000000">
+        </label>
+        <button id="botonBuscarCodigo">Buscar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- HOJA 4: lista de favoritas -->
   <div id="hojaFavoritas" class="hoja oculto">
     <div class="contenido-hoja">
@@ -441,6 +478,7 @@
         var d = JSON.parse(texto);
         if (d && typeof d === "object" && d.dias) {
           if (!Array.isArray(d.favoritas)) d.favoritas = [];
+          if (!d.productos || typeof d.productos !== "object") d.productos = {};
           return d;
         }
       } catch (e) {
@@ -448,7 +486,7 @@
         try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
       }
     }
-    return { version: 1, dias: {}, favoritas: [] };
+    return { version: 1, dias: {}, favoritas: [], productos: {} };
   }
 
   function guardarDatos() {
@@ -646,11 +684,54 @@
     return "extra";
   }
 
-  function abrirFormulario(bloque, item) {
+  function abrirFormulario(bloque, item, producto) {
     CAMPOS.forEach(function (id) { document.getElementById(id).value = ""; });
     document.getElementById("errorFormulario").textContent = "";
+    formulario.codigo = null;
+    formulario.origen = null;
+    formulario.porcion = null;
+    var info = document.getElementById("infoProducto");
+    info.classList.add("oculto");
+    info.innerHTML = "";
 
-    if (item) {
+    if (producto) {
+      // Viene del escáner
+      formulario.idEditando = null;
+      formulario.bloque = bloqueSegunHora();
+      formulario.modo = "100g";
+      formulario.codigo = producto.codigo;
+      formulario.origen = producto.encontrado && producto.fuente === "off" ? "off" : "manual";
+      formulario.porcion = producto.porcion || null;
+      document.getElementById("tituloFormulario").textContent = "Escaneado";
+      if (producto.nombre) document.getElementById("fNombre").value = producto.nombre;
+      if (producto.base) {
+        if (producto.base.kcal !== null) document.getElementById("fKcal").value = numCampo(producto.base.kcal);
+        if (producto.base.p !== null) document.getElementById("fProt").value = numCampo(producto.base.p);
+        if (producto.base.c !== null) document.getElementById("fHc").value = numCampo(producto.base.c);
+        if (producto.base.g !== null) document.getElementById("fGrasa").value = numCampo(producto.base.g);
+      }
+      var html;
+      if (!producto.encontrado) {
+        html = (producto.motivo
+          ? "📡 No he podido buscar el código <b>" + escaparHTML(producto.codigo) + "</b> (" + escaparHTML(producto.motivo) + ")"
+          : "🔎 El código <b>" + escaparHTML(producto.codigo) + "</b> no está en Open Food Facts") +
+          ". Rellena los datos con la etiqueta: la próxima vez que lo escanees, la app lo recordará.";
+      } else {
+        html = (producto.fuente === "movil"
+          ? "📱 Producto que ya guardaste en tu móvil"
+          : "📦 Datos de Open Food Facts") +
+          " · código " + escaparHTML(producto.codigo) + ". Compáralos con la etiqueta si puedes.";
+        if (producto.faltan && producto.faltan.length) {
+          html += "<br>⚠️ Faltan: <b>" + producto.faltan.join(", ") + "</b>. Mira la etiqueta y rellénalo (si lo dejas vacío cuenta como 0).";
+        }
+        if (producto.kj) html += "<br>ℹ️ Las kcal están calculadas a partir de los kJ (kJ ÷ 4,184).";
+      }
+      if (formulario.porcion) {
+        html += '<br><button id="usarPorcion">Usar 1 ración (' + fmtDecimal(formulario.porcion) + ' g)</button>';
+      }
+      info.innerHTML = html;
+      info.classList.remove("oculto");
+    } else if (item) {
       formulario.idEditando = item.id;
       formulario.bloque = item.bloque;
       formulario.modo = item.modo;
@@ -781,13 +862,24 @@
     if (pos >= 0) {
       // Al editar, se conservan los datos de origen (margen, confianza, nota)
       var orig = dia.comidas[pos];
-      ["origen", "conf", "real", "nota"].forEach(function (k) {
+      ["origen", "conf", "real", "nota", "codigo"].forEach(function (k) {
         if (orig[k] !== undefined) pendiente[k] = orig[k];
       });
       if (orig.m && orig.kcal > 0) pendiente.m = Math.round(orig.m * pendiente.kcal / orig.kcal);
       dia.comidas[pos] = pendiente;
     } else {
-      pendiente.origen = "manual";
+      pendiente.origen = formulario.origen === "off" ? "off" : "manual";
+      if (formulario.codigo) {
+        pendiente.codigo = formulario.codigo;
+        // Se recuerda el producto (con tus correcciones) para la próxima vez
+        if (pendiente.modo === "100g") {
+          datos.productos[formulario.codigo] = {
+            nombre: pendiente.nombre,
+            base: pendiente.base,
+            porcion: formulario.porcion
+          };
+        }
+      }
       dia.comidas.push(pendiente);
     }
     if (document.getElementById("casillaFavorita").checked) guardarComoFavorita(pendiente);
@@ -1168,15 +1260,210 @@
     pintar();
   }
 
+  /* ============ ESCÁNER + OPEN FOOD FACTS ============ */
+  // Librería gratuita html5-qrcode (se descarga solo al abrir el escáner)
+  var URLS_LECTOR = [
+    "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+    "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+  ];
+  var cargaLector = null;
+  function cargarLibreriaLector() {
+    if (window.Html5Qrcode) return Promise.resolve();
+    if (cargaLector) return cargaLector;
+    cargaLector = new Promise(function (ok, ko) {
+      (function intentar(i) {
+        if (i >= URLS_LECTOR.length) { cargaLector = null; ko(new Error("sin librería")); return; }
+        var s = document.createElement("script");
+        s.src = URLS_LECTOR[i];
+        s.onload = function () { if (window.Html5Qrcode) ok(); else intentar(i + 1); };
+        s.onerror = function () { s.remove(); intentar(i + 1); };
+        document.head.appendChild(s);
+      })(0);
+    });
+    return cargaLector;
+  }
+
+  var lector = null;
+  var camaraEncendida = false;
+  var codigoEnCurso = false;
+
+  function estadoEscaner(texto, mal) {
+    var e = document.getElementById("estadoEscaner");
+    e.textContent = texto;
+    e.classList.toggle("mal", !!mal);
+  }
+
+  function crearLector() {
+    if (lector) return lector;
+    var F = window.Html5QrcodeSupportedFormats;
+    lector = new Html5Qrcode("lector", {
+      verbose: false,
+      formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    });
+    return lector;
+  }
+
+  function abrirEscaner() {
+    codigoEnCurso = false;
+    document.getElementById("fCodigo").value = "";
+    document.getElementById("fotoCodigo").value = "";
+    mostrar("hojaEscaner");
+    estadoEscaner("Abriendo la cámara…");
+    cargarLibreriaLector().then(function () {
+      if (document.getElementById("hojaEscaner").classList.contains("oculto")) return;
+      encenderCamara();
+    }).catch(function () {
+      estadoEscaner("No se ha podido cargar el escáner (¿sin conexión?). Escribe el número del código.", true);
+    });
+  }
+
+  function encenderCamara() {
+    if (camaraEncendida || !window.Html5Qrcode) return;
+    crearLector().start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: function (ancho, alto) {
+          var w = Math.max(80, Math.floor(ancho * 0.85));
+          var h = Math.max(60, Math.floor(Math.min(alto, ancho) * 0.45));
+          return { width: w, height: h };
+        }
+      },
+      function (texto) { codigoLeido(texto); },
+      function () { /* aún no ve ningún código: normal */ }
+    ).then(function () {
+      camaraEncendida = true;
+      estadoEscaner("Apunta al código de barras y mantén el móvil quieto");
+      // Si mientras arrancaba se cerró la hoja, se apaga
+      if (document.getElementById("hojaEscaner").classList.contains("oculto")) pararCamara();
+    }).catch(function () {
+      estadoEscaner("No puedo usar la cámara. Revisa el permiso, haz una foto del código o escribe el número.", true);
+    });
+  }
+
+  function pararCamara() {
+    if (lector && camaraEncendida) {
+      camaraEncendida = false;
+      return lector.stop().catch(function () {});
+    }
+    return Promise.resolve();
+  }
+
+  function codigoLeido(texto) {
+    if (codigoEnCurso) return;
+    var codigo = String(texto || "").replace(/\D/g, "");
+    if (codigo.length < 6) return;
+    codigoEnCurso = true;
+    if (navigator.vibrate) navigator.vibrate(80);
+    pararCamara().then(function () { buscarProducto(codigo); });
+  }
+
+  function leerFotoCodigo(archivo) {
+    if (!archivo) return;
+    estadoEscaner("Leyendo la foto…");
+    cargarLibreriaLector().then(function () {
+      return pararCamara();
+    }).then(function () {
+      return crearLector().scanFile(archivo, false);
+    }).then(function (texto) {
+      codigoLeido(texto);
+    }).catch(function () {
+      estadoEscaner("No encuentro el código en la foto. Prueba más cerca, con luz y sin reflejos, o escribe el número.", true);
+    });
+  }
+
+  function buscarCodigoEscrito() {
+    var codigo = document.getElementById("fCodigo").value.replace(/\D/g, "");
+    if (codigo.length < 6) { estadoEscaner("Escribe el número completo que hay bajo las barras.", true); return; }
+    codigoEnCurso = true;
+    pararCamara().then(function () { buscarProducto(codigo); });
+  }
+
+  // Convierte un valor de Open Food Facts en número (o null si no viene)
+  function numOFF(v) {
+    if (v === undefined || v === null || v === "") return null;
+    var n = typeof v === "number" ? v : parseFloat(String(v).replace(",", "."));
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+
+  function productoDesdeOFF(codigo, p) {
+    var n = p.nutriments || {};
+    var kcal = numOFF(n["energy-kcal_100g"]);
+    var kj = false;
+    if (kcal === null) {
+      var kjVal = numOFF(n["energy-kj_100g"]);
+      if (kjVal === null && n["energy_unit"] === "kJ") kjVal = numOFF(n["energy_100g"]);
+      if (kjVal !== null) { kcal = kjVal / 4.184; kj = true; }
+    }
+    var base = {
+      kcal: kcal,
+      p: numOFF(n["proteins_100g"]),
+      c: numOFF(n["carbohydrates_100g"]),
+      g: numOFF(n["fat_100g"])
+    };
+    var faltan = [];
+    if (base.kcal === null) faltan.push("kcal");
+    if (base.p === null) faltan.push("proteína");
+    if (base.c === null) faltan.push("hidratos");
+    if (base.g === null) faltan.push("grasa");
+    var nombre = (p.product_name_es || p.product_name || "").trim();
+    var marca = String(p.brands || "").split(",")[0].trim();
+    if (marca && nombre.toLowerCase().indexOf(marca.toLowerCase()) < 0) nombre = nombre ? nombre + " (" + marca + ")" : marca;
+    var porcion = numOFF(p.serving_quantity);
+    return {
+      codigo: codigo, encontrado: true, fuente: "off", nombre: nombre, base: base,
+      faltan: faltan, kj: kj, porcion: porcion && porcion > 0 ? porcion : null
+    };
+  }
+
+  function buscarProducto(codigo) {
+    // 1) ¿Ya lo guardaste antes en el móvil?
+    var guardado = datos.productos[codigo];
+    if (guardado) {
+      abrirFormulario(null, null, {
+        codigo: codigo, encontrado: true, fuente: "movil", nombre: guardado.nombre,
+        base: guardado.base, porcion: guardado.porcion
+      });
+      return;
+    }
+    // 2) Buscar en Open Food Facts
+    estadoEscaner("Código " + codigo + ". Buscando en Open Food Facts…");
+    var controlador = window.AbortController ? new AbortController() : null;
+    var temporizador = setTimeout(function () { if (controlador) controlador.abort(); }, 10000);
+    var url = "https://world.openfoodfacts.org/api/v2/product/" + encodeURIComponent(codigo) +
+      ".json?fields=product_name,product_name_es,brands,nutriments,serving_size,serving_quantity";
+    fetch(url, controlador ? { signal: controlador.signal } : {}).then(function (r) {
+      if (r.status === 404) return { status: 0 };
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (json) {
+      clearTimeout(temporizador);
+      if (json && json.status === 1 && json.product) {
+        abrirFormulario(null, null, productoDesdeOFF(codigo, json.product));
+      } else {
+        abrirFormulario(null, null, { codigo: codigo, encontrado: false });
+      }
+    }).catch(function () {
+      clearTimeout(temporizador);
+      abrirFormulario(null, null, {
+        codigo: codigo, encontrado: false,
+        motivo: "sin conexión o Open Food Facts no responde"
+      });
+    });
+  }
+
   /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
-  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav"];
+  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner"];
   function mostrar(id) {
+    if (id !== "hojaEscaner") pararCamara();
     HOJAS.forEach(function (h) {
       document.getElementById(h).classList.toggle("oculto", h !== id);
     });
     document.getElementById(id).scrollTop = 0;
   }
   function cerrarHojas() {
+    pararCamara();
     HOJAS.forEach(function (h) { document.getElementById(h).classList.add("oculto"); });
   }
 
@@ -1226,6 +1513,20 @@
     });
   });
   document.getElementById("cancelarFormulario").addEventListener("click", cerrarHojas);
+  document.getElementById("infoProducto").addEventListener("click", function (e) {
+    if (e.target.id === "usarPorcion" && formulario.porcion) {
+      document.getElementById("fCantidad").value = numCampo(formulario.porcion);
+      actualizarVistaPrevia();
+    }
+  });
+
+  // Escáner
+  document.getElementById("botonEscanear").addEventListener("click", abrirEscaner);
+  document.getElementById("cancelarEscaner").addEventListener("click", cerrarHojas);
+  document.getElementById("fotoCodigo").addEventListener("change", function (e) {
+    leerFotoCodigo(e.target.files && e.target.files[0]);
+  });
+  document.getElementById("botonBuscarCodigo").addEventListener("click", buscarCodigoEscrito);
   document.getElementById("botonRevisar").addEventListener("click", revisar);
   document.getElementById("botonGuardar").addEventListener("click", guardarPendiente);
   document.getElementById("botonVolver").addEventListener("click", function () { mostrar("hojaFormulario"); });
@@ -1275,6 +1576,12 @@
   // Si la app se queda abierta y cambia el día, vuelve a hoy al regresar a ella
   var ultimoHoy = claveFecha(hoySinHora());
   document.addEventListener("visibilitychange", function () {
+    // Si sales de la app con el escáner abierto, se apaga la cámara
+    if (document.visibilityState === "hidden") pararCamara();
+    if (document.visibilityState === "visible" &&
+        !document.getElementById("hojaEscaner").classList.contains("oculto") && !codigoEnCurso) {
+      encenderCamara();
+    }
     if (document.visibilityState === "visible" && claveFecha(hoySinHora()) !== ultimoHoy) {
       ultimoHoy = claveFecha(hoySinHora());
       fechaActual = hoySinHora();
