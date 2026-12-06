@@ -10,7 +10,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NutriCoach">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#000000">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
 
@@ -269,6 +269,72 @@
     table.revision { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; }
     table.revision td { padding: 12px 4px; border-bottom: 1px solid var(--borde); }
     table.revision td:last-child { text-align: right; font-weight: 700; }
+/* ===== ESTILO APPLE (base común) ===== */
+:root {
+  --fondo: #000000; --tarjeta: #1c1c1e; --tarjeta2: #2c2c2e; --borde: #38383a;
+  --texto: #ffffff; --gris: #8e8e93; --azul: #0a84ff; --acento: #0a84ff;
+  --verde: #30d158; --ambar: #ff9f0a; --rojo: #ff453a;
+  --prot: #0a84ff; --hc: #ffd60a; --grasa: #ff375f;
+  --separador: rgba(84, 84, 88, .6);
+}
+html, body { background: var(--fondo); -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+.cabecera { background: rgba(0,0,0,.72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: .5px solid var(--separador); }
+.btn-icono { background: var(--tarjeta); color: var(--acento); font-weight: 500; border-radius: 50%; width: 44px; height: 44px; font-size: 26px; }
+.caja-fecha .dia { font-size: 20px; letter-spacing: -0.02em; }
+.segmentado { background: var(--tarjeta); border-radius: 10px; padding: 2px; gap: 2px; }
+.segmentado button { min-height: 40px; border-radius: 8px; font-size: 15px; color: var(--texto); font-weight: 500; }
+.segmentado button.activo { background: #636366; font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.circulo-fondo { stroke: var(--tarjeta2); stroke-width: 18; }
+.circulo-valor { stroke-width: 18; }
+.centro-circulo .grande { font-size: 54px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.barras, .tarjeta-peso, .tarjeta-info, .vista-previa, .caja-grafica, .item, .item-imp { background: var(--tarjeta); border-radius: 14px; }
+.pista { background: var(--tarjeta2); height: 8px; border-radius: 4px; }
+.relleno { border-radius: 4px; }
+.barra .fila span:first-child { font-weight: 600; }
+.bloque-cab h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.btn-mas { background: transparent; color: var(--acento); font-size: 30px; font-weight: 400; }
+.item button { background: var(--tarjeta2); border-radius: 50%; width: 40px; height: 40px; font-size: 16px; }
+.item .kcal { font-variant-numeric: tabular-nums; }
+.barra-inferior { background: rgba(22,22,22,.8); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--separador); gap: 0; padding-top: 6px; }
+.barra-inferior button, .barra-inferior button.principal { background: transparent; color: var(--gris); font-size: 11px; font-weight: 600; min-height: 52px; letter-spacing: 0; }
+.barra-inferior button.principal { color: var(--acento); }
+.barra-inferior .ico { display: block; margin: 0 auto 3px; width: 28px; height: 28px; }
+.ico-svg { width: 28px; height: 28px; display: block; }
+.btn-texto { color: var(--acento); font-weight: 400; }
+.hoja { background: var(--fondo); }
+.hoja-cab h2 { font-size: 17px; font-weight: 600; }
+label.campo input, textarea.pegado { background: var(--tarjeta); border: none; border-radius: 10px; min-height: 46px; }
+label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--acento); }
+.bloques-form button, .dias-semana button { border: none; background: var(--tarjeta); color: var(--texto); border-radius: 10px; font-weight: 500; }
+.bloques-form button.activo, .dias-semana button.activo { background: var(--acento); color: #fff; border: none; }
+.boton-principal { background: var(--acento); color: #fff; border-radius: 14px; font-weight: 600; font-size: 17px; min-height: 52px; }
+.boton-secundario { border: none; background: var(--tarjeta); color: var(--acento); border-radius: 14px; font-weight: 500; }
+.boton-ajustes { border: none; background: var(--tarjeta); color: var(--acento); border-radius: 12px; font-weight: 500; }
+.tarjeta-peso .botones button { background: var(--tarjeta2); color: var(--acento); font-weight: 600; border-radius: 10px; }
+.aviso { background: rgba(44,44,46,.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; border-radius: 22px; font-weight: 600; }
+.banda-actualizar { background: var(--azul); border-radius: 14px; }
+.banda-actualizar button { background: #fff; color: var(--azul); }
+.conf-alta { background: rgba(48,209,88,.18); color: #30d158; }
+.conf-media { background: rgba(255,159,10,.18); color: #ff9f0a; }
+.conf-baja { background: rgba(255,69,58,.18); color: #ff453a; }
+.conf-real { background: rgba(10,132,255,.18); color: #64d2ff; }
+.btn-estrella { border: none; background: var(--tarjeta2); border-radius: 50%; }
+.btn-estrella.activo { background: rgba(255,214,10,.2); }
+.casilla input { accent-color: var(--acento); }
+.version { color: #48484a; }
+.seccion-titulo { font-size: 22px; letter-spacing: -0.02em; }
+/* ===== ESTILO C · iOS sobrio ===== */
+.circulo-fondo, .circulo-valor { stroke-width: 12; }
+.centro-circulo .grande { font-weight: 600; font-size: 50px; }
+.grupo { background: var(--tarjeta); border-radius: 12px; overflow: hidden; }
+.grupo .item { background: transparent; border-radius: 0; margin: 0; border-bottom: .5px solid var(--separador); }
+.grupo .item:last-child { border-bottom: none; }
+.item button { background: transparent; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.item .btn-editar { color: var(--azul); }
+.item .btn-borrar { color: var(--rojo); }
+.pista { height: 6px; }
+.vacio { padding: 2px 4px; }
   </style>
 </head>
 <body>
@@ -338,10 +404,10 @@
 
   <!-- BARRA INFERIOR: las 4 formas de añadir -->
   <nav class="barra-inferior">
-    <button id="botonAnadir" class="principal"><span class="ico">＋</span>Manual</button>
-    <button id="botonEscanear"><span class="ico">📷</span>Escanear</button>
-    <button id="botonImportar"><span class="ico">📋</span>Claude</button>
-    <button id="botonFavoritas"><span class="ico">⭐</span>Favoritas</button>
+    <button id="botonAnadir" class="principal"><span class="ico"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7.5v9M7.5 12h9" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></svg></span>Manual</button>
+    <button id="botonEscanear"><span class="ico"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16"/><path d="M7.5 8.5v7M10.5 8.5v7M13.5 8.5v7M16.5 8.5v7" stroke-width="1.6"/></svg></span>Escanear</button>
+    <button id="botonImportar"><span class="ico"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="17" rx="2.5"/><rect x="8.5" y="2.5" width="7" height="4" rx="1.5" fill="currentColor"/><path d="M8.5 11.5h7M8.5 15h5" stroke-linecap="round"/></svg></span>Claude</button>
+    <button id="botonFavoritas"><span class="ico"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg></span>Favoritas</button>
   </nav>
 
   <div id="aviso" class="aviso oculto"></div>
@@ -592,7 +658,7 @@
   "use strict";
 
   /* ============ CONFIGURACIÓN ============ */
-  var VERSION_APP = "0.6";
+  var VERSION_APP = "0.7";
   // Objetivos iniciales del plan (se cambian en Ajustes)
   var AJUSTES_INICIALES = {
     kcalEntreno: 2900,
@@ -622,6 +688,8 @@
     { id: "extra",    nombre: "Extra" }
   ];
   var CLAVE_GUARDADO = "nutricoach_datos_v1";
+  var ICONO_EDITAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  var ICONO_BORRAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
   var CIRCUNFERENCIA = 2 * Math.PI * 84;
 
   /* ============ DATOS ============ */
@@ -871,6 +939,7 @@
       if (!items.length) {
         html += '<div class="vacio">Nada apuntado</div>';
       }
+      if (items.length) html += '<div class="grupo">';
       items.forEach(function (it) {
         var cantidad = it.modo === "100g"
           ? fmtDecimal(it.cantidad) + " g · "
@@ -881,10 +950,11 @@
           ' · G ' + fmtDecimal(it.g) + '</div></div>' +
           '<div class="kcal">' + fmtEntero(it.kcal) +
           (it.m ? '<div class="margen">±' + fmtEntero(it.m) + '</div>' : '') + '</div>' +
-          '<button data-editar="' + it.id + '" aria-label="Editar">✏️</button>' +
-          '<button data-borrar="' + it.id + '" aria-label="Borrar">🗑️</button>' +
+          '<button class="btn-editar" data-editar="' + it.id + '" aria-label="Editar">' + ICONO_EDITAR + '</button>' +
+          '<button class="btn-borrar" data-borrar="' + it.id + '" aria-label="Borrar">' + ICONO_BORRAR + '</button>' +
           '</div>';
       });
+      if (items.length) html += '</div>';
       html += '</div>';
     });
     document.getElementById("listaComidas").innerHTML = html;
@@ -1931,14 +2001,14 @@
         responsive: true, maintainAspectRatio: false, locale: "es-ES", animation: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: "#d1d5db", boxWidth: 14 } },
+          legend: { labels: { color: "#ebebf5", boxWidth: 12, usePointStyle: true } },
           tooltip: { callbacks: { label: function (c) {
             return c.dataset.label + ": " + (c.parsed.y === null ? "—" : fmtDecimal(c.parsed.y) + " " + unidad);
           } } }
         },
         scales: {
-          x: { ticks: { color: "#9ca3af", maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }, grid: { color: "rgba(55,65,81,.5)" } },
-          y: { ticks: { color: "#9ca3af", callback: function (v) { return fmtDecimal(v); } }, grid: { color: "rgba(55,65,81,.5)" } }
+          x: { ticks: { color: "#8e8e93", maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }, grid: { color: "rgba(84,84,88,.35)" } },
+          y: { ticks: { color: "#8e8e93", callback: function (v) { return fmtDecimal(v); } }, grid: { color: "rgba(84,84,88,.35)" } }
         }
       }
     });
@@ -1963,11 +2033,11 @@
     document.getElementById("notaGraficaCintura").textContent = cinturas.length ? "" : "Aún no hay medidas de cintura en estas semanas.";
     cargarLibreriaGraficas().then(function () {
       dibujarGrafica("graficaPeso", etiquetasP, [
-        { label: "Peso", data: pesos, borderColor: "rgba(96,165,250,.6)", backgroundColor: "#60a5fa", pointRadius: 3, borderWidth: 1, showLine: false },
-        { label: "Media 7 días", data: medias, borderColor: "#22c55e", backgroundColor: "#22c55e", pointRadius: 0, borderWidth: 3, tension: .3 }
+        { label: "Peso", data: pesos, borderColor: "rgba(10,132,255,.6)", backgroundColor: "#0a84ff", pointRadius: 3, borderWidth: 1, showLine: false },
+        { label: "Media 7 días", data: medias, borderColor: "#30d158", backgroundColor: "#30d158", pointRadius: 0, borderWidth: 3, tension: .3 }
       ], "kg");
       dibujarGrafica("graficaCintura", etiquetasC, [
-        { label: "Cintura", data: cinturas, borderColor: "#f472b6", backgroundColor: "#f472b6", pointRadius: 3, borderWidth: 2, tension: .3 }
+        { label: "Cintura", data: cinturas, borderColor: "#ff375f", backgroundColor: "#ff375f", pointRadius: 3, borderWidth: 2, tension: .3 }
       ], "cm");
     }).catch(function () {
       document.getElementById("notaGraficaPeso").textContent = "No se han podido cargar las gráficas (¿sin conexión?). El resumen sí funciona.";
