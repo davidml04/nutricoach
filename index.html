@@ -129,6 +129,23 @@
     }
     .banda-actualizar span { flex: 1; }
     .banda-actualizar button { min-height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-weight: 800; }
+    .tarjeta-peso { margin-top: 14px; background: var(--tarjeta); border-radius: 16px; padding: 12px 14px; }
+    .tarjeta-peso .info { font-size: 15px; color: var(--gris); }
+    .tarjeta-peso .info b { color: var(--texto); font-size: 17px; }
+    .tarjeta-peso .botones { display: flex; gap: 8px; margin-top: 10px; }
+    .tarjeta-peso .botones button { flex: 1; min-height: 48px; border: none; border-radius: 12px; background: var(--borde); font-weight: 700; }
+    .caja-grafica { position: relative; height: 230px; background: var(--tarjeta); border-radius: 16px; padding: 10px; margin-top: 8px; }
+    .seccion-titulo { font-size: 18px; font-weight: 800; margin-top: 22px; }
+    .tarjeta-info { background: var(--tarjeta); border-radius: 16px; padding: 14px; margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--gris); }
+    .tarjeta-info b { color: var(--texto); }
+    .tarjeta-info button { margin-top: 10px; }
+    table.resumen { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    table.resumen th { text-align: right; color: var(--gris); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid var(--borde); }
+    table.resumen th:first-child, table.resumen td:first-child { text-align: left; }
+    table.resumen td { text-align: right; padding: 10px 4px; border-bottom: 1px solid var(--borde); }
+    table.resumen .peq { display: block; font-size: 12px; color: var(--gris); }
+    .baja { color: var(--verde); }
+    .sube { color: var(--ambar); }
     .version { text-align: center; color: #6b7280; font-size: 13px; margin-top: 28px; }
 
     /* Barra inferior con los 3 botones de añadir */
@@ -303,6 +320,15 @@
       </div>
     </section>
 
+    <!-- Peso y cintura del día -->
+    <section class="tarjeta-peso">
+      <div class="info" id="textoPeso"></div>
+      <div class="botones">
+        <button id="botonPeso">⚖️ Peso y cintura</button>
+        <button id="botonProgreso">📈 Progreso</button>
+      </div>
+    </section>
+
     <!-- Lista de comidas -->
     <section id="listaComidas"></section>
 
@@ -434,6 +460,55 @@
     </div>
   </div>
 
+  <!-- HOJA 8: peso y cintura -->
+  <div id="hojaPeso" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarPeso">Cancelar</button>
+        <h2>Peso y cintura</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div class="titulo-campo" id="fechaPeso"></div>
+      <label class="campo">Peso (kg)
+        <input id="mPeso" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 86,4">
+      </label>
+      <div class="explicacion">En ayunas, después de ir al baño y antes de beber o comer.</div>
+      <label class="campo">Cintura (cm) · opcional
+        <input id="mCintura" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 90,5">
+      </label>
+      <div class="explicacion">Con la cinta a la altura del ombligo, sin apretar y soltando el aire.</div>
+      <div class="error" id="errorPeso"></div>
+      <button class="boton-principal" id="guardarPeso">Guardar</button>
+      <button class="boton-secundario oculto" id="borrarPeso">🗑️ Borrar las medidas de este día</button>
+    </div>
+  </div>
+
+  <!-- HOJA 9: progreso -->
+  <div id="hojaProgreso" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cerrarProgreso">Cerrar</button>
+        <h2>Progreso</h2>
+        <span style="width:70px"></span>
+      </div>
+
+      <div class="seccion-titulo">Mantenimiento</div>
+      <div class="tarjeta-info" id="tarjetaMantenimiento"></div>
+
+      <div class="seccion-titulo">Resumen semanal</div>
+      <div class="explicacion">Semanas de lunes a domingo. Ritmo esperado del plan: bajar entre 0,2 y 0,3 kg por semana.</div>
+      <div id="tablaResumen"></div>
+
+      <div class="seccion-titulo">Peso · últimas 8 semanas</div>
+      <div class="caja-grafica"><canvas id="graficaPeso"></canvas></div>
+      <div class="explicacion" id="notaGraficaPeso"></div>
+
+      <div class="seccion-titulo">Cintura · últimas 8 semanas</div>
+      <div class="caja-grafica"><canvas id="graficaCintura"></canvas></div>
+      <div class="explicacion" id="notaGraficaCintura"></div>
+    </div>
+  </div>
+
   <!-- HOJA 7: ajustes y objetivos -->
   <div id="hojaAjustes" class="hoja oculto">
     <div class="contenido-hoja">
@@ -461,6 +536,16 @@
       <div class="titulo-campo">¿Qué días entrenas?</div>
       <div class="dias-semana" id="diasEntreno"></div>
       <div class="explicacion">Esos días empiezan como «Entreno». Cualquier día puedes cambiarlo a mano en la pantalla Hoy.</div>
+
+      <div class="titulo-campo">Tus datos (para recalcular el mantenimiento)</div>
+      <div class="rejilla">
+        <label class="campo">Edad
+          <input id="aEdad" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="campo">Altura (cm)
+          <input id="aAltura" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+      </div>
 
       <label class="casilla"><input type="checkbox" id="aCompensar"> Repartir los excesos en los días siguientes</label>
       <div class="explicacion">Si un día te pasas, el exceso se reparte entre los 3–7 días siguientes: como mucho −300 kcal por día, nunca por debajo de 2.300 kcal y sin tocar la proteína. Lo que no quepa en 7 días se descarta. Comer de menos no se acumula.</div>
@@ -507,7 +592,7 @@
   "use strict";
 
   /* ============ CONFIGURACIÓN ============ */
-  var VERSION_APP = "0.5";
+  var VERSION_APP = "0.6";
   // Objetivos iniciales del plan (se cambian en Ajustes)
   var AJUSTES_INICIALES = {
     kcalEntreno: 2900,
@@ -515,7 +600,14 @@
     proteina: 180,
     grasa: 75,
     diasEntreno: [],      // 0 = domingo, 1 = lunes ... 6 = sábado
-    compensar: true
+    compensar: true,
+    // Perfil (datos de David en el plan) para Mifflin-St Jeor
+    edad: 24,
+    altura: 182,
+    pesoReferencia: 87,
+    mantenimiento: 2950,
+    // Factor de actividad deducido del plan: 2.950 / Mifflin(87 kg, 182 cm, 24 años) = 1,56
+    factorActividad: 1.56
   };
   // Reglas del reparto del exceso
   var MAX_COMPENSACION_DIA = 300;
@@ -546,6 +638,7 @@
           if (!Array.isArray(d.favoritas)) d.favoritas = [];
           if (!d.productos || typeof d.productos !== "object") d.productos = {};
           completarAjustes(d);
+          if (!d.medidas || typeof d.medidas !== "object") d.medidas = {};
           return d;
         }
       } catch (e) {
@@ -553,7 +646,7 @@
         try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
       }
     }
-    var nuevo = { version: 1, dias: {}, favoritas: [], productos: {} };
+    var nuevo = { version: 1, dias: {}, favoritas: [], productos: {}, medidas: {} };
     completarAjustes(nuevo);
     return nuevo;
   }
@@ -759,6 +852,7 @@
     document.getElementById("kcalDetalle").textContent =
       fmtEntero(tot.kcal) + " de " + fmtEntero(obj.kcal) + " kcal";
     pintarNotaObjetivo(clave, obj, reparto);
+    pintarTarjetaPeso(clave);
 
     // Barras
     pintarBarra("Prot", tot.p, obj.p, "var(--prot)");
@@ -1625,6 +1719,268 @@
     });
   }
 
+  /* ============ PESO Y CINTURA ============ */
+  function medidaDe(clave) { return datos.medidas[clave] || null; }
+
+  // Media de los pesajes de los 7 días que terminan en "clave" (incluido)
+  function mediaMovil7(clave) {
+    var suma = 0, n = 0;
+    for (var i = -6; i <= 0; i++) {
+      var m = medidaDe(sumarDias(clave, i));
+      if (m && m.peso) { suma += m.peso; n++; }
+    }
+    return n ? suma / n : null;
+  }
+
+  function pintarTarjetaPeso(clave) {
+    var m = medidaDe(clave);
+    var t = document.getElementById("textoPeso");
+    if (m && (m.peso || m.cintura)) {
+      t.innerHTML = (m.peso ? "Peso: <b>" + fmtDecimal(m.peso) + " kg</b>" : "") +
+        (m.peso && m.cintura ? " · " : "") +
+        (m.cintura ? "Cintura: <b>" + fmtDecimal(m.cintura) + " cm</b>" : "");
+      var media = mediaMovil7(clave);
+      if (media && m.peso) t.innerHTML += "<br>Media de 7 días: " + fmtDecimal(Math.round(media * 10) / 10) + " kg";
+    } else {
+      t.textContent = "Sin pesaje este día.";
+    }
+    document.getElementById("botonPeso").textContent = m ? "⚖️ Editar medidas" : "⚖️ Apuntar peso";
+  }
+
+  function abrirPeso() {
+    var clave = claveFecha(fechaActual);
+    var m = medidaDe(clave);
+    document.getElementById("fechaPeso").textContent = "Fecha: " + fechaBonita(fechaActual);
+    document.getElementById("mPeso").value = m && m.peso ? numCampo(m.peso) : "";
+    document.getElementById("mCintura").value = m && m.cintura ? numCampo(m.cintura) : "";
+    document.getElementById("errorPeso").textContent = "";
+    document.getElementById("borrarPeso").classList.toggle("oculto", !m);
+    mostrar("hojaPeso");
+  }
+
+  function guardarPeso() {
+    var peso = leerNumero(document.getElementById("mPeso").value);
+    var cintura = leerNumero(document.getElementById("mCintura").value);
+    var err = document.getElementById("errorPeso");
+    if (peso === null && cintura === null) { err.textContent = "Escribe al menos el peso o la cintura."; return; }
+    if (peso !== null && (isNaN(peso) || peso < 30 || peso > 300)) { err.textContent = "Revisa el peso (en kg, por ejemplo 86,4)."; return; }
+    if (cintura !== null && (isNaN(cintura) || cintura < 40 || cintura > 200)) { err.textContent = "Revisa la cintura (en cm, por ejemplo 90,5)."; return; }
+    var m = {};
+    if (peso !== null) m.peso = Math.round(peso * 10) / 10;
+    if (cintura !== null) m.cintura = Math.round(cintura * 10) / 10;
+    datos.medidas[claveFecha(fechaActual)] = m;
+    if (guardarDatos()) {
+      cerrarHojas();
+      pintar();
+      mostrarAviso("✅ Medidas guardadas");
+    }
+  }
+
+  function borrarPeso() {
+    if (!confirm("¿Borrar el peso y la cintura de este día?")) return;
+    delete datos.medidas[claveFecha(fechaActual)];
+    guardarDatos();
+    cerrarHojas();
+    pintar();
+  }
+
+  /* ============ PROGRESO ============ */
+  function lunesDe(clave) {
+    var d = fechaDesdeClave(clave);
+    var dif = (d.getDay() + 6) % 7; // lunes = 0
+    return sumarDias(clave, -dif);
+  }
+
+  // Datos de una semana (lunes a domingo)
+  function datosSemana(lunes) {
+    var kcal = 0, diasKcal = 0, peso = 0, nPeso = 0, cintura = 0, nCintura = 0;
+    for (var i = 0; i < 7; i++) {
+      var k = sumarDias(lunes, i);
+      var d = datos.dias[k];
+      if (d && d.comidas.length) { kcal += consumoDia(k); diasKcal++; }
+      var m = medidaDe(k);
+      if (m && m.peso) { peso += m.peso; nPeso++; }
+      if (m && m.cintura) { cintura += m.cintura; nCintura++; }
+    }
+    return {
+      lunes: lunes,
+      kcalMedia: diasKcal ? kcal / diasKcal : null, diasKcal: diasKcal,
+      pesoMedio: nPeso ? peso / nPeso : null, nPeso: nPeso,
+      cinturaMedia: nCintura ? cintura / nCintura : null
+    };
+  }
+
+  function mifflin(peso, altura, edad) {
+    // Mifflin-St Jeor para hombre: 10 × kg + 6,25 × cm − 5 × edad + 5
+    return 10 * peso + 6.25 * altura - 5 * edad + 5;
+  }
+  function redondear10(n) { return Math.round(n / 10) * 10; }
+
+  // Busca la semana más reciente con al menos 3 pesajes
+  function ultimaMediaSemanal() {
+    var hoyK = claveFecha(hoySinHora());
+    var lunes = lunesDe(hoyK);
+    for (var i = 0; i < 4; i++) {
+      var s = datosSemana(sumarDias(lunes, -7 * i));
+      if (s.nPeso >= 3) return s;
+    }
+    return null;
+  }
+
+  var propuesta = null;
+  function pintarMantenimiento() {
+    var a = datos.ajustes;
+    var caja = document.getElementById("tarjetaMantenimiento");
+    var s = ultimaMediaSemanal();
+    propuesta = null;
+    var html = "Mantenimiento actual: <b>" + fmtEntero(a.mantenimiento) + " kcal</b> (calculado con " +
+      fmtDecimal(a.pesoReferencia) + " kg).";
+    if (!s) {
+      caja.innerHTML = html + "<br>Para recalcularlo necesito al menos 3 pesajes en una misma semana.";
+      return;
+    }
+    var media = Math.round(s.pesoMedio * 10) / 10;
+    var nuevo = redondear10(mifflin(media, a.altura, a.edad) * a.factorActividad);
+    var delta = nuevo - a.mantenimiento;
+    html += "<br>Media de la semana del " + fechaBonita(fechaDesdeClave(s.lunes)) + ": <b>" + fmtDecimal(media) + " kg</b> (" + s.nPeso + " pesajes).";
+    if (Math.abs(delta) < 10) {
+      caja.innerHTML = html + "<br>Con ese peso el mantenimiento sigue igual. No hay nada que cambiar.";
+      return;
+    }
+    var ke = Math.max(MINIMO_KCAL_DIA, a.kcalEntreno + delta);
+    var kd = Math.max(MINIMO_KCAL_DIA, a.kcalDescanso + delta);
+    propuesta = { mantenimiento: nuevo, pesoReferencia: media, kcalEntreno: ke, kcalDescanso: kd };
+    html += "<br>Mantenimiento estimado nuevo (Mifflin-St Jeor × " + String(a.factorActividad).replace(".", ",") + "): <b>" + fmtEntero(nuevo) +
+      " kcal</b> (" + (delta > 0 ? "+" : "−") + fmtEntero(Math.abs(delta)) + ")." +
+      "<br>Propuesta: entreno <b>" + fmtEntero(ke) + "</b> y descanso <b>" + fmtEntero(kd) + "</b> kcal. La proteína se queda en " + fmtEntero(a.proteina) + " g." +
+      '<button class="boton-principal" id="aplicarPropuesta">Aplicar el cambio</button>';
+    caja.innerHTML = html;
+  }
+
+  function aplicarPropuesta() {
+    if (!propuesta) return;
+    var a = datos.ajustes;
+    if (!confirm("¿Cambiar tus objetivos a " + fmtEntero(propuesta.kcalEntreno) + " (entreno) y " + fmtEntero(propuesta.kcalDescanso) + " (descanso) kcal?")) return;
+    a.mantenimiento = propuesta.mantenimiento;
+    a.pesoReferencia = propuesta.pesoReferencia;
+    a.kcalEntreno = propuesta.kcalEntreno;
+    a.kcalDescanso = propuesta.kcalDescanso;
+    if (guardarDatos()) {
+      pintarMantenimiento();
+      pintar();
+      mostrarAviso("✅ Objetivos actualizados");
+    }
+  }
+
+  function pintarResumen() {
+    var hoyK = claveFecha(hoySinHora());
+    var lunes = lunesDe(hoyK);
+    var semanas = [];
+    for (var i = 0; i < 7; i++) semanas.push(datosSemana(sumarDias(lunes, -7 * i)));
+    var filas = "";
+    for (var j = 0; j < 6; j++) {
+      var s = semanas[j], ant = semanas[j + 1];
+      if (!s.diasKcal && !s.nPeso) continue;
+      var fin = sumarDias(s.lunes, 6);
+      var cambio = "—";
+      if (s.pesoMedio !== null && ant.pesoMedio !== null) {
+        var c = Math.round((s.pesoMedio - ant.pesoMedio) * 10) / 10;
+        cambio = '<span class="' + (c < 0 ? "baja" : (c > 0 ? "sube" : "")) + '">' + (c > 0 ? "+" : "") + fmtDecimal(c) + " kg</span>";
+      }
+      var fl = fechaDesdeClave(s.lunes), ff = fechaDesdeClave(fin);
+      filas += "<tr><td>" + dos(fl.getDate()) + "/" + dos(fl.getMonth() + 1) + "–" + dos(ff.getDate()) + "/" + dos(ff.getMonth() + 1) +
+        (j === 0 ? '<span class="peq">esta semana</span>' : "") + "</td>" +
+        "<td>" + (s.kcalMedia !== null ? fmtEntero(s.kcalMedia) + '<span class="peq">' + s.diasKcal + (s.diasKcal === 1 ? " día" : " días") + "</span>" : "—") + "</td>" +
+        "<td>" + (s.pesoMedio !== null ? fmtDecimal(Math.round(s.pesoMedio * 10) / 10) + '<span class="peq">' + s.nPeso + (s.nPeso === 1 ? " pesaje" : " pesajes") + "</span>" : "—") + "</td>" +
+        "<td>" + cambio + "</td></tr>";
+    }
+    document.getElementById("tablaResumen").innerHTML = filas
+      ? '<table class="resumen"><tr><th>Semana</th><th>Kcal media</th><th>Peso medio</th><th>Cambio</th></tr>' + filas + "</table>"
+      : '<p class="vacio">Aún no hay datos. Apunta comidas y pesajes y aquí verás tu resumen.</p>';
+  }
+
+  // Gráficas con Chart.js (gratis, se descarga al abrir Progreso)
+  var URLS_GRAFICAS = [
+    "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js",
+    "https://unpkg.com/chart.js@4.6.3/dist/chart.umd.min.js"
+  ];
+  var cargaGraficas = null;
+  function cargarLibreriaGraficas() {
+    if (window.Chart) return Promise.resolve();
+    if (cargaGraficas) return cargaGraficas;
+    cargaGraficas = new Promise(function (ok, ko) {
+      (function intentar(i) {
+        if (i >= URLS_GRAFICAS.length) { cargaGraficas = null; ko(new Error("sin librería")); return; }
+        var s = document.createElement("script");
+        s.src = URLS_GRAFICAS[i];
+        s.onload = function () { if (window.Chart) ok(); else intentar(i + 1); };
+        s.onerror = function () { s.remove(); intentar(i + 1); };
+        document.head.appendChild(s);
+      })(0);
+    });
+    return cargaGraficas;
+  }
+
+  var graficas = {};
+  function dibujarGrafica(id, etiquetas, series, unidad) {
+    if (graficas[id]) { graficas[id].destroy(); delete graficas[id]; }
+    graficas[id] = new Chart(document.getElementById(id), {
+      type: "line",
+      data: { labels: etiquetas, datasets: series },
+      options: {
+        responsive: true, maintainAspectRatio: false, locale: "es-ES", animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { labels: { color: "#d1d5db", boxWidth: 14 } },
+          tooltip: { callbacks: { label: function (c) {
+            return c.dataset.label + ": " + (c.parsed.y === null ? "—" : fmtDecimal(c.parsed.y) + " " + unidad);
+          } } }
+        },
+        scales: {
+          x: { ticks: { color: "#9ca3af", maxRotation: 0, autoSkip: true, maxTicksLimit: 6 }, grid: { color: "rgba(55,65,81,.5)" } },
+          y: { ticks: { color: "#9ca3af", callback: function (v) { return fmtDecimal(v); } }, grid: { color: "rgba(55,65,81,.5)" } }
+        }
+      }
+    });
+  }
+
+  function pintarGraficas() {
+    var hoyK = claveFecha(hoySinHora());
+    var etiquetasP = [], pesos = [], medias = [], etiquetasC = [], cinturas = [];
+    for (var i = -55; i <= 0; i++) {
+      var k = sumarDias(hoyK, i);
+      var m = medidaDe(k);
+      var f = fechaDesdeClave(k);
+      var et = dos(f.getDate()) + "/" + dos(f.getMonth() + 1);
+      if (m && m.peso) {
+        etiquetasP.push(et);
+        pesos.push(m.peso);
+        medias.push(Math.round(mediaMovil7(k) * 10) / 10);
+      }
+      if (m && m.cintura) { etiquetasC.push(et); cinturas.push(m.cintura); }
+    }
+    document.getElementById("notaGraficaPeso").textContent = pesos.length ? "" : "Aún no hay pesajes en estas semanas.";
+    document.getElementById("notaGraficaCintura").textContent = cinturas.length ? "" : "Aún no hay medidas de cintura en estas semanas.";
+    cargarLibreriaGraficas().then(function () {
+      dibujarGrafica("graficaPeso", etiquetasP, [
+        { label: "Peso", data: pesos, borderColor: "rgba(96,165,250,.6)", backgroundColor: "#60a5fa", pointRadius: 3, borderWidth: 1, showLine: false },
+        { label: "Media 7 días", data: medias, borderColor: "#22c55e", backgroundColor: "#22c55e", pointRadius: 0, borderWidth: 3, tension: .3 }
+      ], "kg");
+      dibujarGrafica("graficaCintura", etiquetasC, [
+        { label: "Cintura", data: cinturas, borderColor: "#f472b6", backgroundColor: "#f472b6", pointRadius: 3, borderWidth: 2, tension: .3 }
+      ], "cm");
+    }).catch(function () {
+      document.getElementById("notaGraficaPeso").textContent = "No se han podido cargar las gráficas (¿sin conexión?). El resumen sí funciona.";
+    });
+  }
+
+  function abrirProgreso() {
+    pintarMantenimiento();
+    pintarResumen();
+    mostrar("hojaProgreso");
+    pintarGraficas();
+  }
+
   /* ============ AJUSTES ============ */
   var NOMBRES_DIAS = [[1, "L"], [2, "M"], [3, "X"], [4, "J"], [5, "V"], [6, "S"], [0, "D"]];
   var diasElegidos = [];
@@ -1635,6 +1991,8 @@
     document.getElementById("aKcalDescanso").value = a.kcalDescanso;
     document.getElementById("aProteina").value = a.proteina;
     document.getElementById("aGrasa").value = a.grasa;
+    document.getElementById("aEdad").value = a.edad;
+    document.getElementById("aAltura").value = a.altura;
     document.getElementById("aCompensar").checked = !!a.compensar;
     document.getElementById("errorAjustes").textContent = "";
     diasElegidos = a.diasEntreno.slice();
@@ -1668,7 +2026,12 @@
     if (p < 60 || p > 300) return { error: "La proteína debe estar entre 60 y 300 g." };
     if (g < 30 || g > 200) return { error: "La grasa debe estar entre 30 y 200 g." };
     if (Math.min(ke, kd) - p * 4 - g * 9 < 0) return { error: "Con esa proteína y grasa no quedan kcal para hidratos." };
+    var edad = leerNumero(document.getElementById("aEdad").value);
+    var altura = leerNumero(document.getElementById("aAltura").value);
+    if (edad === null || isNaN(edad) || edad < 14 || edad > 100) return { error: "Revisa la edad." };
+    if (altura === null || isNaN(altura) || altura < 120 || altura > 230) return { error: "Revisa la altura (en cm)." };
     return { ajustes: {
+      edad: Math.round(edad), altura: Math.round(altura),
       kcalEntreno: Math.round(ke), kcalDescanso: Math.round(kd), proteina: Math.round(p), grasa: Math.round(g),
       diasEntreno: diasElegidos.slice().sort(), compensar: document.getElementById("aCompensar").checked
     } };
@@ -1677,7 +2040,7 @@
   function guardarAjustes() {
     var r = leerAjustes();
     if (r.error) { document.getElementById("errorAjustes").textContent = r.error; return; }
-    datos.ajustes = r.ajustes;
+    Object.keys(r.ajustes).forEach(function (k) { datos.ajustes[k] = r.ajustes[k]; });
     if (guardarDatos()) {
       cerrarHojas();
       pintar();
@@ -1706,7 +2069,7 @@
   }
 
   /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
-  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner", "hojaAjustes"];
+  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner", "hojaAjustes", "hojaPeso", "hojaProgreso"];
   function mostrar(id) {
     if (id !== "hojaEscaner") pararCamara();
     HOJAS.forEach(function (h) {
@@ -1730,6 +2093,20 @@
     fechaActual = hoySinHora();
     pintar();
   });
+  // Peso, cintura y progreso
+  document.getElementById("botonPeso").addEventListener("click", abrirPeso);
+  document.getElementById("cancelarPeso").addEventListener("click", cerrarHojas);
+  document.getElementById("guardarPeso").addEventListener("click", guardarPeso);
+  document.getElementById("borrarPeso").addEventListener("click", borrarPeso);
+  ["mPeso", "mCintura"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () { document.getElementById("errorPeso").textContent = ""; });
+  });
+  document.getElementById("botonProgreso").addEventListener("click", abrirProgreso);
+  document.getElementById("cerrarProgreso").addEventListener("click", cerrarHojas);
+  document.getElementById("tarjetaMantenimiento").addEventListener("click", function (e) {
+    if (e.target.id === "aplicarPropuesta") aplicarPropuesta();
+  });
+
   // Ajustes
   document.getElementById("botonAjustes").addEventListener("click", abrirAjustes);
   document.getElementById("cancelarAjustes").addEventListener("click", cerrarHojas);
@@ -1742,7 +2119,7 @@
     if (pos >= 0) diasElegidos.splice(pos, 1); else diasElegidos.push(d);
     pintarAjustes();
   });
-  ["aKcalEntreno", "aKcalDescanso", "aProteina", "aGrasa"].forEach(function (id) {
+  ["aKcalEntreno", "aKcalDescanso", "aProteina", "aGrasa", "aEdad", "aAltura"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", function () {
       document.getElementById("errorAjustes").textContent = "";
       pintarAjustes();
@@ -1866,7 +2243,7 @@
     }
   });
 
-  document.getElementById("textoVersion").textContent = "Versión " + VERSION_APP + " · Fase 5";
+  document.getElementById("textoVersion").textContent = "Versión " + VERSION_APP + " · Fase 6";
   pintar();
   comprobarVersion();
   </script>
