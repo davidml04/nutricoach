@@ -116,13 +116,68 @@
 
     .version { text-align: center; color: #6b7280; font-size: 13px; margin-top: 28px; }
 
-    /* Botón grande de añadir */
-    .boton-flotante {
-      position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
-      max-width: 488px; margin: 0 auto;
-      min-height: 60px; border: none; border-radius: 18px;
-      background: var(--verde); color: #052e16; font-size: 19px; font-weight: 800;
-      box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 10;
+    /* Barra inferior con los 3 botones de añadir */
+    .barra-inferior {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(17, 24, 39, .96); border-top: 1px solid var(--borde);
+    }
+    .barra-inferior button {
+      flex: 1; min-height: 60px; border: none; border-radius: 16px;
+      background: var(--tarjeta); font-size: 16px; font-weight: 700; line-height: 1.15;
+    }
+    .barra-inferior button.principal { background: var(--verde); color: #052e16; }
+    .barra-inferior .ico { display: block; font-size: 22px; }
+
+    /* Margen y confianza de las estimaciones */
+    .margen { font-size: 13px; color: var(--gris); font-weight: 400; }
+    .conf { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 8px; margin-left: 4px; }
+    .conf-alta { background: #14532d; color: #bbf7d0; }
+    .conf-media { background: #713f12; color: #fde68a; }
+    .conf-baja { background: #7f1d1d; color: #fecaca; }
+    .conf-real { background: #1e3a8a; color: #bfdbfe; }
+
+    /* Importar desde Claude */
+    textarea.pegado {
+      display: block; width: 100%; min-height: 110px; margin-top: 8px; padding: 12px 14px;
+      font-size: 16px; color: var(--texto); background: var(--tarjeta);
+      border: 1px solid var(--borde); border-radius: 12px; outline: none; resize: vertical;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .item-imp { background: var(--tarjeta); border-radius: 14px; padding: 12px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; }
+    .item-imp .info { flex: 1; min-width: 0; }
+    .item-imp .nombre { font-weight: 700; }
+    .item-imp .linea { font-size: 14px; color: var(--gris); margin-top: 3px; }
+    .item-imp .kcal { font-weight: 800; text-align: right; white-space: nowrap; }
+    .btn-estrella {
+      width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--borde);
+      background: transparent; font-size: 20px; opacity: .45;
+    }
+    .btn-estrella.activo { opacity: 1; background: #422006; border-color: var(--ambar); }
+    .lista-errores { color: var(--rojo); font-size: 15px; margin-top: 12px; padding-left: 20px; }
+    .lista-errores li, .supuestos li { margin-top: 4px; }
+    .supuestos { font-size: 14px; color: var(--gris); margin-top: 12px; }
+    .boton-principal:disabled { opacity: .4; }
+
+    /* Casilla de favorita */
+    .casilla { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 17px; min-height: 44px; }
+    .casilla input { width: 24px; height: 24px; accent-color: var(--ambar); }
+
+    /* Favoritas */
+    .fav { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .fav .usar {
+      flex: 1; min-width: 0; text-align: left; background: var(--tarjeta); border: none; border-radius: 14px;
+      padding: 12px 14px; min-height: 56px;
+    }
+    .fav .usar .nombre { font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fav .usar .linea { font-size: 14px; color: var(--gris); }
+    .fav .borrar { width: 48px; height: 56px; border-radius: 14px; border: none; background: var(--tarjeta); font-size: 18px; }
+
+    /* Aviso flotante */
+    .aviso {
+      position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%);
+      background: #14532d; color: #f0fdf4; padding: 12px 18px; border-radius: 14px; font-weight: 700;
+      z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: 90%; text-align: center;
     }
 
     /* Hojas (pantallas que se abren encima) */
@@ -224,10 +279,17 @@
     <!-- Lista de comidas -->
     <section id="listaComidas"></section>
 
-    <p class="version">Versión 0.2 · Fase 2</p>
+    <p class="version">Versión 0.3 · Fase 3</p>
   </main>
 
-  <button id="botonAnadir" class="boton-flotante">＋ Añadir comida</button>
+  <!-- BARRA INFERIOR: las 3 formas de añadir -->
+  <nav class="barra-inferior">
+    <button id="botonAnadir" class="principal"><span class="ico">＋</span>Manual</button>
+    <button id="botonImportar"><span class="ico">📋</span>De Claude</button>
+    <button id="botonFavoritas"><span class="ico">⭐</span>Favoritas</button>
+  </nav>
+
+  <div id="aviso" class="aviso oculto"></div>
 
   <!-- HOJA 1: formulario manual -->
   <div id="hojaFormulario" class="hoja oculto">
@@ -287,8 +349,63 @@
         <span style="width:70px"></span>
       </div>
       <table class="revision" id="tablaRevision"></table>
+      <label class="casilla"><input type="checkbox" id="casillaFavorita"> ⭐ Guardar también como favorita</label>
       <button class="boton-principal" id="botonGuardar">Guardar</button>
       <button class="boton-secundario" id="botonVolver">Volver a editar</button>
+    </div>
+  </div>
+
+  <!-- HOJA 3: importar código de Claude -->
+  <div id="hojaImportar" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarImportar">Cancelar</button>
+        <h2>De Claude</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div class="titulo-campo">Pega aquí el código que te dio Claude (NC1 o KCAL1):</div>
+      <textarea id="textoImportar" class="pegado" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="NC1|2026-12-06|comida|...&#10;o&#10;KCAL1{...}"></textarea>
+      <button class="boton-secundario" id="botonPegar">📋 Pegar del portapapeles</button>
+      <div id="elegirBloqueImp" class="oculto">
+        <div class="titulo-campo" id="textoElegirBloque">¿Dónde lo apunto?</div>
+        <div class="bloques-form" id="bloquesImp"></div>
+      </div>
+      <div id="vistaImportar"></div>
+      <div class="error" id="errorImportar"></div>
+      <button class="boton-principal" id="botonGuardarImp" disabled>Guardar</button>
+    </div>
+  </div>
+
+  <!-- HOJA 4: lista de favoritas -->
+  <div id="hojaFavoritas" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cerrarFavoritas">Cerrar</button>
+        <h2>Favoritas</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div id="listaFavoritas"></div>
+    </div>
+  </div>
+
+  <!-- HOJA 5: usar una favorita (revisión con cantidad) -->
+  <div id="hojaUsarFav" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="volverFavoritas">‹ Favoritas</button>
+        <h2>Revisar</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div style="font-size:20px;font-weight:800" id="nombreFav"></div>
+      <div class="titulo-campo" id="fechaFav"></div>
+      <div class="titulo-campo">¿Dónde la apunto?</div>
+      <div class="bloques-form" id="bloquesFav"></div>
+      <label class="campo"><span id="etiquetaCantFav">Gramos</span>
+        <input id="fCantFav" type="text" inputmode="decimal" autocomplete="off">
+      </label>
+      <div class="vista-previa" id="vistaFav"></div>
+      <div class="error" id="errorFav"></div>
+      <button class="boton-principal" id="botonGuardarFav">Guardar</button>
     </div>
   </div>
 
@@ -322,13 +439,16 @@
     if (texto) {
       try {
         var d = JSON.parse(texto);
-        if (d && typeof d === "object" && d.dias) return d;
+        if (d && typeof d === "object" && d.dias) {
+          if (!Array.isArray(d.favoritas)) d.favoritas = [];
+          return d;
+        }
       } catch (e) {
         // Si el guardado estuviera dañado, se conserva una copia para no perderlo
         try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
       }
     }
-    return { version: 1, dias: {} };
+    return { version: 1, dias: {}, favoritas: [] };
   }
 
   function guardarDatos() {
@@ -370,6 +490,14 @@
   function claveFecha(d) {
     return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
   }
+  function fechaDesdeClave(k) {
+    var p = k.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function claveValida(k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+    return claveFecha(fechaDesdeClave(k)) === k;
+  }
   function fechaBonita(d) {
     return dos(d.getDate()) + "/" + dos(d.getMonth() + 1) + "/" + d.getFullYear();
   }
@@ -396,7 +524,7 @@
     return (r < 0 ? "-" : "") + entero + (partes[1] ? "," + partes[1] : "");
   }
   // Para rellenar campos al editar (sin punto de miles)
-  function numCampo(n) { return fmtDecimal(n).replace(/\./g, ""); }
+  function numCampo(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
   // Lee lo que escribe David: acepta "12,5" o "12.5". Vacío -> null. Erróneo -> NaN
   function leerNumero(texto) {
     var t = String(texto || "").trim().replace(",", ".");
@@ -483,7 +611,8 @@
           '<div class="info"><div class="nombre">' + escaparHTML(it.nombre) + '</div>' +
           '<div class="macros">' + cantidad + 'P ' + fmtDecimal(it.p) + ' · H ' + fmtDecimal(it.c) +
           ' · G ' + fmtDecimal(it.g) + '</div></div>' +
-          '<div class="kcal">' + fmtEntero(it.kcal) + '</div>' +
+          '<div class="kcal">' + fmtEntero(it.kcal) +
+          (it.m ? '<div class="margen">±' + fmtEntero(it.m) + '</div>' : '') + '</div>' +
           '<button data-editar="' + it.id + '" aria-label="Editar">✏️</button>' +
           '<button data-borrar="' + it.id + '" aria-label="Borrar">🗑️</button>' +
           '</div>';
@@ -621,6 +750,7 @@
     }
     document.getElementById("errorFormulario").textContent = "";
     pendiente = r.comida;
+    document.getElementById("casillaFavorita").checked = false;
     var nombreBloque = BLOQUES.filter(function (b) { return b.id === pendiente.bloque; })[0].nombre;
     var cantidad = pendiente.modo === "100g"
       ? fmtDecimal(pendiente.cantidad) + " g"
@@ -648,11 +778,378 @@
     for (var i = 0; i < dia.comidas.length; i++) {
       if (dia.comidas[i].id === pendiente.id) { pos = i; break; }
     }
-    if (pos >= 0) dia.comidas[pos] = pendiente; else dia.comidas.push(pendiente);
+    if (pos >= 0) {
+      // Al editar, se conservan los datos de origen (margen, confianza, nota)
+      var orig = dia.comidas[pos];
+      ["origen", "conf", "real", "nota"].forEach(function (k) {
+        if (orig[k] !== undefined) pendiente[k] = orig[k];
+      });
+      if (orig.m && orig.kcal > 0) pendiente.m = Math.round(orig.m * pendiente.kcal / orig.kcal);
+      dia.comidas[pos] = pendiente;
+    } else {
+      pendiente.origen = "manual";
+      dia.comidas.push(pendiente);
+    }
+    if (document.getElementById("casillaFavorita").checked) guardarComoFavorita(pendiente);
     if (guardarDatos()) {
       pendiente = null;
       cerrarHojas();
       pintar();
+      mostrarAviso("✅ Guardado");
+    }
+  }
+
+  /* ============ AVISO FLOTANTE ============ */
+  var temporizadorAviso = null;
+  function mostrarAviso(texto) {
+    var a = document.getElementById("aviso");
+    a.textContent = texto;
+    a.classList.remove("oculto");
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { a.classList.add("oculto"); }, 2000);
+  }
+
+  function nombreBloque(id) {
+    var b = BLOQUES.filter(function (x) { return x.id === id; })[0];
+    return b ? b.nombre : "";
+  }
+  function botonesBloque(seleccionado) {
+    return BLOQUES.map(function (b) {
+      return '<button data-bloque="' + b.id + '" class="' + (seleccionado === b.id ? "activo" : "") + '">' + b.nombre + '</button>';
+    }).join("");
+  }
+  function etiquetaConf(c) {
+    if (c.real) return '<span class="conf conf-real">dato real</span>';
+    if (c.conf) return '<span class="conf conf-' + c.conf + '">confianza ' + c.conf + '</span>';
+    return "";
+  }
+  function r1(n) { return Math.round(n * 10) / 10; }
+
+  /* ============ FAVORITAS ============ */
+  function guardarComoFavorita(c) {
+    var fav = {
+      id: nuevoId(),
+      nombre: c.nombre,
+      modo: c.modo,
+      cantidad: c.cantidad,
+      base: c.base
+    };
+    if (c.real) fav.real = true;
+    if (c.conf) fav.conf = c.conf;
+    if (c.m && c.kcal > 0) fav.margenRel = c.m / c.kcal;
+    var nombreMin = c.nombre.toLowerCase();
+    datos.favoritas = datos.favoritas.filter(function (f) { return f.nombre.toLowerCase() !== nombreMin; });
+    datos.favoritas.unshift(fav);
+  }
+
+  function abrirFavoritas() {
+    var lista = document.getElementById("listaFavoritas");
+    if (!datos.favoritas.length) {
+      lista.innerHTML = '<p class="vacio">Aún no tienes favoritas. Al guardar una comida, marca «⭐ Guardar también como favorita» o pulsa la ⭐ al importar desde Claude.</p>';
+    } else {
+      lista.innerHTML = datos.favoritas.map(function (f) {
+        var cant = f.modo === "100g" ? fmtDecimal(f.cantidad) + " g" :
+          fmtDecimal(f.cantidad) + (f.cantidad === 1 ? " ración" : " raciones");
+        var kcal = Math.round(f.base.kcal * factorDe(f.modo, f.cantidad));
+        return '<div class="fav"><button class="usar" data-fav="' + f.id + '">' +
+          '<span class="nombre">' + escaparHTML(f.nombre) + '</span>' +
+          '<span class="linea">' + cant + ' · ' + fmtEntero(kcal) + ' kcal</span></button>' +
+          '<button class="borrar" data-borrarfav="' + f.id + '" aria-label="Borrar favorita">🗑️</button></div>';
+      }).join("");
+    }
+    mostrar("hojaFavoritas");
+  }
+
+  function factorDe(modo, cantidad) { return modo === "100g" ? cantidad / 100 : cantidad; }
+
+  var favEnUso = null;
+  var bloqueFav = "comida";
+  function abrirUsarFavorita(id) {
+    favEnUso = datos.favoritas.filter(function (f) { return f.id === id; })[0];
+    if (!favEnUso) return;
+    bloqueFav = bloqueSegunHora();
+    document.getElementById("nombreFav").textContent = favEnUso.nombre;
+    document.getElementById("fechaFav").textContent = "Fecha: " + fechaBonita(fechaActual);
+    document.getElementById("etiquetaCantFav").textContent =
+      favEnUso.modo === "100g" ? "Gramos (cámbialo si hoy comes otra cantidad)" : "Raciones (cámbialo si hoy comes otra cantidad)";
+    document.getElementById("fCantFav").value = numCampo(favEnUso.cantidad);
+    document.getElementById("errorFav").textContent = "";
+    pintarUsarFavorita();
+    mostrar("hojaUsarFav");
+  }
+
+  function comidaDesdeFavorita() {
+    var cant = leerNumero(document.getElementById("fCantFav").value);
+    if (cant === null || isNaN(cant) || cant <= 0) return null;
+    var f = factorDe(favEnUso.modo, cant);
+    var c = {
+      id: nuevoId(), bloque: bloqueFav, nombre: favEnUso.nombre, modo: favEnUso.modo,
+      cantidad: cant, base: favEnUso.base,
+      kcal: Math.round(favEnUso.base.kcal * f),
+      p: r1(favEnUso.base.p * f), c: r1(favEnUso.base.c * f), g: r1(favEnUso.base.g * f),
+      origen: "favorita"
+    };
+    if (favEnUso.real) c.real = true;
+    if (favEnUso.conf) c.conf = favEnUso.conf;
+    if (favEnUso.margenRel) c.m = Math.round(c.kcal * favEnUso.margenRel);
+    return c;
+  }
+
+  function pintarUsarFavorita() {
+    document.getElementById("bloquesFav").innerHTML = botonesBloque(bloqueFav);
+    var c = comidaDesdeFavorita();
+    var caja = document.getElementById("vistaFav");
+    if (c) {
+      caja.innerHTML = "Total: <b>" + fmtEntero(c.kcal) + " kcal</b>" +
+        (c.m ? " ±" + fmtEntero(c.m) : "") + " · P " + fmtDecimal(c.p) +
+        " g · H " + fmtDecimal(c.c) + " g · G " + fmtDecimal(c.g) + " g " + etiquetaConf(c);
+    } else {
+      caja.textContent = "Escribe una cantidad mayor que 0.";
+    }
+  }
+
+  function guardarFavoritaUsada() {
+    var c = comidaDesdeFavorita();
+    if (!c) {
+      document.getElementById("errorFav").textContent = "Escribe una cantidad mayor que 0.";
+      return;
+    }
+    obtenerDiaParaEditar(claveFecha(fechaActual)).comidas.push(c);
+    // La favorita usada pasa a ser la primera de la lista
+    datos.favoritas = [favEnUso].concat(datos.favoritas.filter(function (f) { return f !== favEnUso; }));
+    if (guardarDatos()) {
+      cerrarHojas();
+      pintar();
+      mostrarAviso("✅ Guardado");
+    }
+  }
+
+  function borrarFavorita(id) {
+    var f = datos.favoritas.filter(function (x) { return x.id === id; })[0];
+    if (!f) return;
+    if (!confirm("¿Quitar «" + f.nombre + "» de favoritas? Lo ya apuntado no se borra.")) return;
+    datos.favoritas = datos.favoritas.filter(function (x) { return x.id !== id; });
+    guardarDatos();
+    abrirFavoritas();
+  }
+
+  /* ============ IMPORTAR DESDE CLAUDE ============ */
+  var MAPA_BLOQUES = {
+    desayuno: "desayuno", comida: "comida", merienda: "merienda", cena: "cena",
+    extra: "extra", otro: "extra"
+    // "almuerzo" no se traduce: la app pregunta dónde apuntarlo
+  };
+  var importacion = { items: [], errores: [], supuestos: [], bloqueElegido: null, hayAlmuerzo: false };
+
+  function analizarTexto(texto) {
+    var res = { items: [], errores: [], supuestos: [], hayAlmuerzo: false };
+    var claveAbierta = claveFecha(fechaActual);
+    texto = String(texto || "").replace(/[“”]/g, '"');
+    texto.split(/\r?\n/).forEach(function (linea, i) {
+      var l = linea.trim().replace(/^`+|`+$/g, "").trim();
+      if (!l) return;
+      var posK = l.indexOf("KCAL1");
+      var posN = l.indexOf("NC1|");
+      if (posK >= 0) analizarKCAL1(l.slice(posK + 5).trim(), res, claveAbierta, i + 1);
+      else if (posN >= 0) analizarNC1(l.slice(posN), res, i + 1);
+    });
+    if (!res.items.length && !res.errores.length) {
+      res.errores.push("No encuentro ningún código NC1 ni KCAL1 en lo que has pegado.");
+    }
+    return res;
+  }
+
+  function analizarNC1(l, res, numLinea) {
+    var p = l.split("|");
+    var donde = "Línea " + numLinea + ": ";
+    if (p.length < 8) { res.errores.push(donde + "le faltan datos (deben ser 8 partes separadas por |)."); return; }
+    var fecha = p[1].trim();
+    var tm = p[2].trim().toLowerCase();
+    var nombre = p.slice(3, p.length - 4).join("|").trim();
+    var nums = p.slice(p.length - 4).map(function (x) { return leerNumero(x); });
+    if (!claveValida(fecha)) { res.errores.push(donde + "la fecha «" + fecha + "» no es válida (AAAA-MM-DD)."); return; }
+    if (!nombre) { res.errores.push(donde + "falta el nombre."); return; }
+    if (nums.some(function (n) { return n === null || isNaN(n); })) {
+      res.errores.push(donde + "kcal, proteína, hidratos y grasa deben ser números."); return;
+    }
+    var bloque = MAPA_BLOQUES[tm] || null;
+    if (!bloque && tm === "almuerzo") res.hayAlmuerzo = true;
+    res.items.push({ fecha: fecha, bloque: bloque, nombre: nombre, kcal: nums[0], p: nums[1], c: nums[2], g: nums[3] });
+  }
+
+  function aNumero(v) {
+    if (typeof v === "number") return isFinite(v) ? v : NaN;
+    if (typeof v === "string") return leerNumero(v);
+    return v === undefined || v === null ? null : NaN;
+  }
+
+  function analizarKCAL1(json, res, claveAbierta, numLinea) {
+    var obj;
+    try { obj = JSON.parse(json); } catch (e) {
+      res.errores.push("Línea " + numLinea + ": el código KCAL1 está incompleto o mal copiado.");
+      return;
+    }
+    if (!obj || !Array.isArray(obj.items) || !obj.items.length) {
+      res.errores.push("Línea " + numLinea + ": el código KCAL1 no trae alimentos («items»).");
+      return;
+    }
+    var fecha = claveAbierta;
+    if (obj.f !== undefined) {
+      if (!claveValida(String(obj.f))) { res.errores.push("La fecha «" + obj.f + "» no es válida (AAAA-MM-DD)."); return; }
+      fecha = String(obj.f);
+    }
+    var tm = obj.tm !== undefined ? String(obj.tm).toLowerCase() : "";
+    var bloque = MAPA_BLOQUES[tm] || null;
+    if (tm === "almuerzo") res.hayAlmuerzo = true;
+
+    obj.items.forEach(function (it, i) {
+      var nombre = it && typeof it.n === "string" ? it.n.trim() : "";
+      var donde = "Alimento " + (i + 1) + (nombre ? " (" + nombre + ")" : "") + ": ";
+      if (!nombre) { res.errores.push(donde + "falta el nombre."); return; }
+      var kcal = aNumero(it.kcal);
+      if (kcal === null || isNaN(kcal) || kcal < 0) { res.errores.push(donde + "faltan las kcal o no son un número."); return; }
+      var gr = aNumero(it.gr);
+      if (gr !== null && (isNaN(gr) || gr <= 0)) { res.errores.push(donde + "los gramos no son válidos."); return; }
+      var mac = [aNumero(it.p), aNumero(it.c), aNumero(it.g)];
+      var cuantos = mac.filter(function (x) { return x !== null; }).length;
+      if (cuantos !== 0 && cuantos !== 3) { res.errores.push(donde + "trae solo parte de los macros (deben ser los 3 o ninguno)."); return; }
+      if (mac.some(function (x) { return x !== null && (isNaN(x) || x < 0); })) { res.errores.push(donde + "algún macro no es un número válido."); return; }
+      var item = {
+        fecha: fecha, bloque: bloque, nombre: nombre, kcal: kcal, gr: gr,
+        p: mac[0] || 0, c: mac[1] || 0, g: mac[2] || 0, sinMacros: cuantos === 0
+      };
+      if (it.o === "real") {
+        item.real = true;
+      } else {
+        var m = aNumero(it.m);
+        var conf = typeof it.conf === "string" ? it.conf.toLowerCase() : "";
+        if (m === null || isNaN(m) || m < 0 || ["alta", "media", "baja"].indexOf(conf) < 0) {
+          res.errores.push(donde + "es una estimación sin margen (m) o sin confianza (conf). Pídele a Claude que lo corrija.");
+          return;
+        }
+        item.m = m;
+        item.conf = conf;
+      }
+      if (typeof it.nota === "string" && it.nota.trim()) item.nota = it.nota.trim();
+      res.items.push(item);
+    });
+    if (Array.isArray(obj.sup)) {
+      obj.sup.forEach(function (s) { if (typeof s === "string" && s.trim()) res.supuestos.push(s.trim()); });
+    }
+  }
+
+  function abrirImportar() {
+    document.getElementById("textoImportar").value = "";
+    importacion = { items: [], errores: [], supuestos: [], bloqueElegido: null, hayAlmuerzo: false };
+    pintarImportacion();
+    mostrar("hojaImportar");
+    pegarPortapapeles();
+  }
+
+  // Intenta leer el portapapeles (el iPhone muestra un botón «Pegar» para permitirlo)
+  function pegarPortapapeles() {
+    if (!navigator.clipboard || !navigator.clipboard.readText) return;
+    navigator.clipboard.readText().then(function (t) {
+      if (t && (t.indexOf("NC1|") >= 0 || t.indexOf("KCAL1") >= 0)) {
+        document.getElementById("textoImportar").value = t;
+        procesarImportacion();
+      }
+    }).catch(function () { /* sin permiso: se pega a mano */ });
+  }
+
+  function procesarImportacion() {
+    var texto = document.getElementById("textoImportar").value;
+    var anterior = importacion;
+    if (!texto.trim()) {
+      importacion = { items: [], errores: [], supuestos: [], bloqueElegido: null, hayAlmuerzo: false };
+    } else {
+      var r = analizarTexto(texto);
+      r.bloqueElegido = anterior.bloqueElegido;
+      r.items.forEach(function (it) { it.favorita = false; });
+      importacion = r;
+    }
+    pintarImportacion();
+  }
+
+  function pintarImportacion() {
+    var imp = importacion;
+    var faltaBloque = imp.items.some(function (it) { return !it.bloque; });
+    document.getElementById("elegirBloqueImp").classList.toggle("oculto", !faltaBloque);
+    if (faltaBloque) {
+      document.getElementById("textoElegirBloque").textContent = imp.hayAlmuerzo
+        ? "Claude puso «almuerzo». ¿Dónde lo apunto?" : "¿Dónde lo apunto?";
+      document.getElementById("bloquesImp").innerHTML = botonesBloque(imp.bloqueElegido);
+    }
+
+    var html = "";
+    if (imp.errores.length) {
+      html += '<ul class="lista-errores">' + imp.errores.map(function (e) { return "<li>" + escaparHTML(e) + "</li>"; }).join("") + "</ul>";
+    }
+    var total = 0, margen = 0;
+    imp.items.forEach(function (it, i) {
+      total += it.kcal; margen += it.m || 0;
+      var bloque = it.bloque || imp.bloqueElegido;
+      html += '<div class="item-imp">' +
+        '<button class="btn-estrella' + (it.favorita ? " activo" : "") + '" data-favimp="' + i + '" aria-label="Guardar como favorita">⭐</button>' +
+        '<div class="info"><div class="nombre">' + escaparHTML(it.nombre) + '</div>' +
+        '<div class="linea">' + fechaBonita(fechaDesdeClave(it.fecha)) + ' · ' + (bloque ? nombreBloque(bloque) : "¿bloque?") +
+        (it.gr ? ' · ' + fmtDecimal(it.gr) + ' g' : '') + '</div>' +
+        '<div class="linea">' + (it.sinMacros ? "Sin macros" : 'P ' + fmtDecimal(it.p) + ' · H ' + fmtDecimal(it.c) + ' · G ' + fmtDecimal(it.g)) +
+        ' ' + etiquetaConf(it) + '</div>' +
+        (it.nota ? '<div class="linea">📝 ' + escaparHTML(it.nota) + '</div>' : '') +
+        '</div><div class="kcal">' + fmtEntero(it.kcal) +
+        (it.m ? '<div class="margen">±' + fmtEntero(it.m) + '</div>' : '') + '</div></div>';
+    });
+    if (imp.items.length) {
+      html += '<div class="vista-previa">Total: <b>' + fmtEntero(total) + ' kcal</b>' +
+        (margen ? ' (±' + fmtEntero(margen) + ')' : '') + ' · toca ⭐ para guardar un alimento como favorita</div>';
+    }
+    if (imp.supuestos.length) {
+      html += '<div class="supuestos">Supuestos de Claude:<ul>' +
+        imp.supuestos.map(function (s) { return "<li>" + escaparHTML(s) + "</li>"; }).join("") + "</ul></div>";
+    }
+    document.getElementById("vistaImportar").innerHTML = html;
+
+    var boton = document.getElementById("botonGuardarImp");
+    var error = "";
+    if (imp.errores.length) error = "Hay errores en el código: no se guarda nada hasta que esté bien.";
+    else if (faltaBloque && !imp.bloqueElegido) error = "Elige dónde lo apunto.";
+    document.getElementById("errorImportar").textContent = imp.items.length ? error : "";
+    boton.disabled = !imp.items.length || !!error;
+    boton.textContent = imp.items.length
+      ? "Guardar " + imp.items.length + (imp.items.length === 1 ? " alimento" : " alimentos")
+      : "Guardar";
+  }
+
+  function guardarImportacion() {
+    var imp = importacion;
+    if (!imp.items.length || imp.errores.length) return;
+    var primeraFecha = null;
+    imp.items.forEach(function (it) {
+      var bloque = it.bloque || imp.bloqueElegido;
+      if (!bloque) return;
+      var conGr = it.gr && it.gr > 0;
+      var factor = conGr ? it.gr / 100 : 1;
+      var c = {
+        id: nuevoId(), bloque: bloque, nombre: it.nombre,
+        modo: conGr ? "100g" : "racion", cantidad: conGr ? it.gr : 1,
+        base: { kcal: it.kcal / factor, p: it.p / factor, c: it.c / factor, g: it.g / factor },
+        kcal: Math.round(it.kcal), p: r1(it.p), c: r1(it.c), g: r1(it.g),
+        origen: "claude"
+      };
+      if (it.real) c.real = true;
+      if (it.m) c.m = Math.round(it.m);
+      if (it.conf) c.conf = it.conf;
+      if (it.nota) c.nota = it.nota;
+      obtenerDiaParaEditar(it.fecha).comidas.push(c);
+      if (it.favorita) guardarComoFavorita(c);
+      if (!primeraFecha) primeraFecha = it.fecha;
+    });
+    if (guardarDatos()) {
+      if (primeraFecha) fechaActual = fechaDesdeClave(primeraFecha);
+      cerrarHojas();
+      pintar();
+      mostrarAviso("✅ " + imp.items.length + (imp.items.length === 1 ? " alimento guardado" : " alimentos guardados"));
     }
   }
 
@@ -672,15 +1169,15 @@
   }
 
   /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
+  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav"];
   function mostrar(id) {
-    ["hojaFormulario", "hojaRevision"].forEach(function (h) {
+    HOJAS.forEach(function (h) {
       document.getElementById(h).classList.toggle("oculto", h !== id);
     });
     document.getElementById(id).scrollTop = 0;
   }
   function cerrarHojas() {
-    document.getElementById("hojaFormulario").classList.add("oculto");
-    document.getElementById("hojaRevision").classList.add("oculto");
+    HOJAS.forEach(function (h) { document.getElementById(h).classList.add("oculto"); });
   }
 
   /* ============ BOTONES ============ */
@@ -733,6 +1230,47 @@
   document.getElementById("botonGuardar").addEventListener("click", guardarPendiente);
   document.getElementById("botonVolver").addEventListener("click", function () { mostrar("hojaFormulario"); });
   document.getElementById("volverEditar").addEventListener("click", function () { mostrar("hojaFormulario"); });
+
+  // Importar desde Claude
+  document.getElementById("botonImportar").addEventListener("click", abrirImportar);
+  document.getElementById("cancelarImportar").addEventListener("click", cerrarHojas);
+  document.getElementById("botonPegar").addEventListener("click", pegarPortapapeles);
+  document.getElementById("textoImportar").addEventListener("input", procesarImportacion);
+  document.getElementById("bloquesImp").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    importacion.bloqueElegido = b.dataset.bloque;
+    pintarImportacion();
+  });
+  document.getElementById("vistaImportar").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-favimp]");
+    if (!b) return;
+    var it = importacion.items[+b.dataset.favimp];
+    if (it) { it.favorita = !it.favorita; pintarImportacion(); }
+  });
+  document.getElementById("botonGuardarImp").addEventListener("click", guardarImportacion);
+
+  // Favoritas
+  document.getElementById("botonFavoritas").addEventListener("click", abrirFavoritas);
+  document.getElementById("cerrarFavoritas").addEventListener("click", cerrarHojas);
+  document.getElementById("listaFavoritas").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.fav) abrirUsarFavorita(b.dataset.fav);
+    else if (b.dataset.borrarfav) borrarFavorita(b.dataset.borrarfav);
+  });
+  document.getElementById("volverFavoritas").addEventListener("click", abrirFavoritas);
+  document.getElementById("bloquesFav").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    bloqueFav = b.dataset.bloque;
+    pintarUsarFavorita();
+  });
+  document.getElementById("fCantFav").addEventListener("input", function () {
+    document.getElementById("errorFav").textContent = "";
+    pintarUsarFavorita();
+  });
+  document.getElementById("botonGuardarFav").addEventListener("click", guardarFavoritaUsada);
 
   // Si la app se queda abierta y cambia el día, vuelve a hoy al regresar a ella
   var ultimoHoy = claveFecha(hoySinHora());
