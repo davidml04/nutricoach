@@ -15,43 +15,736 @@
   <link rel="manifest" href="manifest.json">
 
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --fondo: #111827;
+      --tarjeta: #1f2937;
+      --borde: #374151;
+      --texto: #f9fafb;
+      --gris: #9ca3af;
+      --verde: #22c55e;
+      --ambar: #f59e0b;
+      --rojo: #ef4444;
+      --prot: #60a5fa;
+      --hc: #facc15;
+      --grasa: #f472b6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
-      height: 100%;
-      background: #111827;
-      color: #f9fafb;
+      background: var(--fondo);
+      color: var(--texto);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 17px;
     }
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    body { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .oculto { display: none !important; }
+
+    /* Cabecera con la fecha */
+    .cabecera {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+      background: var(--fondo);
+      border-bottom: 1px solid var(--borde);
     }
-    img { width: 120px; height: 120px; border-radius: 26px; }
-    h1 { font-size: 28px; margin: 24px 0 8px; }
-    p { color: #9ca3af; font-size: 17px; margin: 4px 0; }
-    .ok { color: #22c55e; font-weight: 600; margin-top: 16px; }
-    .version { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); font-size: 13px; color: #6b7280; }
+    .btn-icono {
+      width: 48px; height: 48px; border-radius: 14px;
+      border: none; background: var(--tarjeta); font-size: 28px; line-height: 1;
+    }
+    .caja-fecha { text-align: center; flex: 1; background: none; border: none; padding: 4px; }
+    .caja-fecha .dia { font-size: 19px; font-weight: 700; }
+    .caja-fecha .sub { font-size: 14px; color: var(--gris); margin-top: 2px; }
+
+    main { padding: 14px 16px; max-width: 520px; margin: 0 auto; }
+
+    /* Selector de entreno / descanso */
+    .segmentado {
+      display: flex; background: var(--tarjeta); border-radius: 14px; padding: 4px; gap: 4px;
+    }
+    .segmentado button {
+      flex: 1; min-height: 46px; border: none; border-radius: 11px; background: transparent;
+      font-weight: 600; color: var(--gris);
+    }
+    .segmentado button.activo { background: var(--borde); color: var(--texto); }
+
+    /* Círculo de kcal */
+    .tarjeta-circulo { position: relative; width: 240px; height: 240px; margin: 18px auto 10px; }
+    .tarjeta-circulo svg { width: 100%; height: 100%; }
+    .circulo-fondo { fill: none; stroke: var(--borde); stroke-width: 16; }
+    .circulo-valor {
+      fill: none; stroke: var(--verde); stroke-width: 16; stroke-linecap: round;
+      transition: stroke-dashoffset .4s ease, stroke .4s ease;
+    }
+    .centro-circulo {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .centro-circulo .grande { font-size: 44px; font-weight: 800; line-height: 1.05; }
+    .centro-circulo .etiqueta { font-size: 15px; color: var(--gris); }
+    .centro-circulo .detalle { font-size: 14px; color: var(--gris); margin-top: 6px; }
+
+    /* Barras de macros */
+    .barras { background: var(--tarjeta); border-radius: 16px; padding: 14px 16px; }
+    .barra + .barra { margin-top: 12px; }
+    .barra .fila { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 6px; }
+    .barra .fila span:last-child { color: var(--gris); }
+    .pista { height: 12px; background: var(--borde); border-radius: 6px; overflow: hidden; }
+    .relleno { height: 100%; width: 0; border-radius: 6px; transition: width .4s ease; }
+
+    /* Comidas del día */
+    .bloque { margin-top: 18px; }
+    .bloque-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .bloque-cab h2 { font-size: 18px; margin: 0; }
+    .bloque-cab .total { color: var(--gris); font-size: 15px; margin-left: 8px; font-weight: 400; }
+    .btn-mas {
+      min-width: 48px; height: 40px; border-radius: 12px; border: none;
+      background: var(--tarjeta); color: var(--verde); font-size: 24px; font-weight: 700;
+    }
+    .vacio { color: var(--gris); font-size: 15px; padding: 4px 2px; }
+    .item {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--tarjeta); border-radius: 14px; padding: 10px 10px 10px 14px; margin-bottom: 8px;
+    }
+    .item .info { flex: 1; min-width: 0; }
+    .item .nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item .macros { font-size: 14px; color: var(--gris); margin-top: 2px; }
+    .item .kcal { font-weight: 700; white-space: nowrap; }
+    .item button {
+      width: 42px; height: 42px; border-radius: 12px; border: none; background: var(--borde); font-size: 18px;
+    }
+
+    .version { text-align: center; color: #6b7280; font-size: 13px; margin-top: 28px; }
+
+    /* Botón grande de añadir */
+    .boton-flotante {
+      position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+      max-width: 488px; margin: 0 auto;
+      min-height: 60px; border: none; border-radius: 18px;
+      background: var(--verde); color: #052e16; font-size: 19px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 10;
+    }
+
+    /* Hojas (pantallas que se abren encima) */
+    .hoja {
+      position: fixed; inset: 0; z-index: 20; background: var(--fondo);
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .hoja-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .hoja-cab h2 { margin: 0; font-size: 22px; }
+    .btn-texto { border: none; background: none; color: var(--verde); font-size: 17px; font-weight: 600; min-height: 44px; padding: 0 6px; }
+    .contenido-hoja { max-width: 520px; margin: 0 auto; }
+
+    label.campo { display: block; margin-top: 14px; font-size: 15px; color: var(--gris); }
+    label.campo input {
+      display: block; width: 100%; margin-top: 6px; min-height: 50px; padding: 10px 14px;
+      font-size: 17px; color: var(--texto); background: var(--tarjeta);
+      border: 1px solid var(--borde); border-radius: 12px; outline: none;
+    }
+    label.campo input:focus { border-color: var(--verde); }
+    .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .titulo-campo { margin-top: 16px; font-size: 15px; color: var(--gris); }
+    .bloques-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .bloques-form button {
+      min-height: 44px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta);
+      font-size: 15px; font-weight: 600; color: var(--gris);
+    }
+    .bloques-form button.activo { border-color: var(--verde); color: var(--texto); background: #14532d; }
+    .aviso-base { font-size: 14px; color: var(--gris); margin-top: 16px; }
+    .error { color: var(--rojo); font-weight: 600; margin-top: 14px; min-height: 1em; }
+    .vista-previa {
+      margin-top: 16px; background: var(--tarjeta); border-radius: 14px; padding: 12px 14px;
+      font-size: 15px; color: var(--gris);
+    }
+    .vista-previa b { color: var(--texto); }
+    .boton-principal {
+      display: block; width: 100%; min-height: 58px; margin-top: 18px; border: none; border-radius: 16px;
+      background: var(--verde); color: #052e16; font-size: 19px; font-weight: 800;
+    }
+    .boton-secundario {
+      display: block; width: 100%; min-height: 52px; margin-top: 10px; border: 1px solid var(--borde);
+      border-radius: 16px; background: transparent; font-size: 17px; font-weight: 600;
+    }
+
+    /* Tabla de revisión */
+    table.revision { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; }
+    table.revision td { padding: 12px 4px; border-bottom: 1px solid var(--borde); }
+    table.revision td:last-child { text-align: right; font-weight: 700; }
   </style>
 </head>
 <body>
-  <img src="apple-touch-icon.png" alt="Icono de NutriCoach">
-  <h1>NutriCoach</h1>
-  <p>Tu app de kcal, nutrición y entreno.</p>
-  <p id="modo" class="ok"></p>
-  <div class="version">Versión 0.1 · Fase 1</div>
+
+  <!-- CABECERA: fecha y flechas para cambiar de día -->
+  <header class="cabecera">
+    <button id="diaAnterior" class="btn-icono" aria-label="Día anterior">‹</button>
+    <button id="cajaFecha" class="caja-fecha" aria-label="Volver a hoy">
+      <div id="textoDia" class="dia"></div>
+      <div id="textoFecha" class="sub"></div>
+    </button>
+    <button id="diaSiguiente" class="btn-icono" aria-label="Día siguiente">›</button>
+  </header>
+
+  <main>
+    <!-- Tipo de día -->
+    <div class="segmentado" id="selectorTipo">
+      <button data-tipo="entreno">🏋️ Entreno</button>
+      <button data-tipo="descanso">😴 Descanso</button>
+    </div>
+
+    <!-- Círculo de kcal -->
+    <section class="tarjeta-circulo">
+      <svg viewBox="0 0 200 200">
+        <circle class="circulo-fondo" cx="100" cy="100" r="84"></circle>
+        <circle id="circuloValor" class="circulo-valor" cx="100" cy="100" r="84" transform="rotate(-90 100 100)"></circle>
+      </svg>
+      <div class="centro-circulo">
+        <div id="kcalRestantes" class="grande">0</div>
+        <div id="etiquetaRestantes" class="etiqueta">kcal restantes</div>
+        <div id="kcalDetalle" class="detalle"></div>
+      </div>
+    </section>
+
+    <!-- Barras de macros -->
+    <section class="barras">
+      <div class="barra">
+        <div class="fila"><span>Proteína</span><span id="txtProt"></span></div>
+        <div class="pista"><div id="barProt" class="relleno"></div></div>
+      </div>
+      <div class="barra">
+        <div class="fila"><span>Hidratos</span><span id="txtHc"></span></div>
+        <div class="pista"><div id="barHc" class="relleno"></div></div>
+      </div>
+      <div class="barra">
+        <div class="fila"><span>Grasa</span><span id="txtGrasa"></span></div>
+        <div class="pista"><div id="barGrasa" class="relleno"></div></div>
+      </div>
+    </section>
+
+    <!-- Lista de comidas -->
+    <section id="listaComidas"></section>
+
+    <p class="version">Versión 0.2 · Fase 2</p>
+  </main>
+
+  <button id="botonAnadir" class="boton-flotante">＋ Añadir comida</button>
+
+  <!-- HOJA 1: formulario manual -->
+  <div id="hojaFormulario" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarFormulario">Cancelar</button>
+        <h2 id="tituloFormulario">Añadir comida</h2>
+        <span style="width:70px"></span>
+      </div>
+
+      <div class="titulo-campo">¿Dónde la apunto?</div>
+      <div class="bloques-form" id="bloquesForm"></div>
+
+      <label class="campo">Nombre
+        <input id="fNombre" type="text" autocomplete="off" placeholder="Ej.: Yogur griego con miel">
+      </label>
+
+      <div class="titulo-campo">¿Cómo tienes los datos?</div>
+      <div class="segmentado" id="selectorModo" style="margin-top:6px">
+        <button data-modo="100g">Por 100 g</button>
+        <button data-modo="racion">Por ración</button>
+      </div>
+
+      <label class="campo"><span id="etiquetaCantidad">Gramos que comes</span>
+        <input id="fCantidad" type="text" inputmode="decimal" autocomplete="off">
+      </label>
+
+      <div class="aviso-base" id="avisoBase"></div>
+      <div class="rejilla">
+        <label class="campo">Kcal
+          <input id="fKcal" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="campo">Proteína (g)
+          <input id="fProt" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="campo">Hidratos (g)
+          <input id="fHc" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="campo">Grasa (g)
+          <input id="fGrasa" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="vista-previa" id="vistaPrevia"></div>
+      <div class="error" id="errorFormulario"></div>
+
+      <button class="boton-principal" id="botonRevisar">Revisar</button>
+    </div>
+  </div>
+
+  <!-- HOJA 2: revisión antes de guardar -->
+  <div id="hojaRevision" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="volverEditar">‹ Editar</button>
+        <h2>Revisar</h2>
+        <span style="width:70px"></span>
+      </div>
+      <table class="revision" id="tablaRevision"></table>
+      <button class="boton-principal" id="botonGuardar">Guardar</button>
+      <button class="boton-secundario" id="botonVolver">Volver a editar</button>
+    </div>
+  </div>
 
   <script>
-    // Comprueba si la app se ha abierto desde la pantalla de inicio
-    var instalada = window.navigator.standalone === true ||
-                    window.matchMedia("(display-mode: standalone)").matches;
-    document.getElementById("modo").textContent = instalada
-      ? "✅ Instalada en la pantalla de inicio"
-      : "Abierta en Safari. Añádela a la pantalla de inicio.";
+  "use strict";
+
+  /* ============ CONFIGURACIÓN ============ */
+  // Objetivos del plan (en la fase 5 se podrán editar en Ajustes)
+  var OBJETIVOS = {
+    kcal: { entreno: 2900, descanso: 2650 },
+    proteina: 180,
+    grasa: 75
+  };
+  var BLOQUES = [
+    { id: "desayuno", nombre: "Desayuno" },
+    { id: "comida",   nombre: "Comida" },
+    { id: "merienda", nombre: "Merienda" },
+    { id: "cena",     nombre: "Cena" },
+    { id: "extra",    nombre: "Extra" }
+  ];
+  var CLAVE_GUARDADO = "nutricoach_datos_v1";
+  var CIRCUNFERENCIA = 2 * Math.PI * 84;
+
+  /* ============ DATOS ============ */
+  var datos = cargarDatos();
+  var fechaActual = hoySinHora();
+
+  function cargarDatos() {
+    var texto = null;
+    try { texto = localStorage.getItem(CLAVE_GUARDADO); } catch (e) { /* sin acceso */ }
+    if (texto) {
+      try {
+        var d = JSON.parse(texto);
+        if (d && typeof d === "object" && d.dias) return d;
+      } catch (e) {
+        // Si el guardado estuviera dañado, se conserva una copia para no perderlo
+        try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
+      }
+    }
+    return { version: 1, dias: {} };
+  }
+
+  function guardarDatos() {
+    try {
+      localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(datos));
+      return true;
+    } catch (e) {
+      alert("No se han podido guardar los datos. Comprueba que hay espacio en el iPhone.");
+      return false;
+    }
+  }
+
+  // Pide al navegador que no borre los datos por falta de espacio
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(function () {});
+  }
+
+  function obtenerDia(clave) {
+    return datos.dias[clave] || { tipo: "descanso", comidas: [] };
+  }
+  function obtenerDiaParaEditar(clave) {
+    if (!datos.dias[clave]) datos.dias[clave] = { tipo: "descanso", comidas: [] };
+    return datos.dias[clave];
+  }
+
+  function objetivosDelDia(tipo) {
+    var kcal = OBJETIVOS.kcal[tipo];
+    var p = OBJETIVOS.proteina, g = OBJETIVOS.grasa;
+    var c = Math.round((kcal - p * 4 - g * 9) / 4); // hidratos = el resto
+    return { kcal: kcal, p: p, c: c, g: g };
+  }
+
+  /* ============ FECHAS Y NÚMEROS ============ */
+  function hoySinHora() {
+    var d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function dos(n) { return (n < 10 ? "0" : "") + n; }
+  function claveFecha(d) {
+    return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+  }
+  function fechaBonita(d) {
+    return dos(d.getDate()) + "/" + dos(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  function nombreDia(d) {
+    var diff = Math.round((d - hoySinHora()) / 86400000);
+    if (diff === 0) return "Hoy";
+    if (diff === -1) return "Ayer";
+    if (diff === 1) return "Mañana";
+    var dias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    return dias[d.getDay()];
+  }
+
+  // Enteros con punto de miles: 2900 -> "2.900"
+  function fmtEntero(n) {
+    var r = Math.round(n);
+    var s = String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (r < 0 ? "-" : "") + s;
+  }
+  // Decimales con coma: 12.5 -> "12,5" ; 12.0 -> "12"
+  function fmtDecimal(n) {
+    var r = Math.round(n * 10) / 10;
+    var partes = String(Math.abs(r)).split(".");
+    var entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (r < 0 ? "-" : "") + entero + (partes[1] ? "," + partes[1] : "");
+  }
+  // Para rellenar campos al editar (sin punto de miles)
+  function numCampo(n) { return fmtDecimal(n).replace(/\./g, ""); }
+  // Lee lo que escribe David: acepta "12,5" o "12.5". Vacío -> null. Erróneo -> NaN
+  function leerNumero(texto) {
+    var t = String(texto || "").trim().replace(",", ".");
+    if (t === "") return null;
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+    return parseFloat(t);
+  }
+  function escaparHTML(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function nuevoId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ============ PANTALLA HOY ============ */
+  function pintar() {
+    var clave = claveFecha(fechaActual);
+    var dia = obtenerDia(clave);
+    var obj = objetivosDelDia(dia.tipo);
+
+    // Cabecera
+    document.getElementById("textoDia").textContent = nombreDia(fechaActual);
+    document.getElementById("textoFecha").textContent = fechaBonita(fechaActual) +
+      (clave !== claveFecha(hoySinHora()) ? " · toca para ir a hoy" : "");
+
+    // Tipo de día
+    var botonesTipo = document.querySelectorAll("#selectorTipo button");
+    for (var i = 0; i < botonesTipo.length; i++) {
+      botonesTipo[i].classList.toggle("activo", botonesTipo[i].dataset.tipo === dia.tipo);
+    }
+
+    // Totales del día
+    var tot = { kcal: 0, p: 0, c: 0, g: 0 };
+    dia.comidas.forEach(function (it) {
+      tot.kcal += it.kcal; tot.p += it.p; tot.c += it.c; tot.g += it.g;
+    });
+
+    // Círculo: verde dentro del límite, ámbar desde el 90 %, rojo si se pasa
+    var proporcion = obj.kcal > 0 ? tot.kcal / obj.kcal : 0;
+    var color = proporcion > 1 ? "var(--rojo)" : (proporcion >= 0.9 ? "var(--ambar)" : "var(--verde)");
+    var circulo = document.getElementById("circuloValor");
+    circulo.style.strokeDasharray = CIRCUNFERENCIA;
+    circulo.style.strokeDashoffset = CIRCUNFERENCIA * (1 - Math.min(proporcion, 1));
+    circulo.style.stroke = color;
+    circulo.style.opacity = tot.kcal > 0 ? 1 : 0;
+
+    var restantes = obj.kcal - tot.kcal;
+    var grande = document.getElementById("kcalRestantes");
+    if (restantes >= 0) {
+      grande.textContent = fmtEntero(restantes);
+      document.getElementById("etiquetaRestantes").textContent = "kcal restantes";
+    } else {
+      grande.textContent = "+" + fmtEntero(-restantes);
+      document.getElementById("etiquetaRestantes").textContent = "kcal por encima";
+    }
+    grande.style.color = color;
+    document.getElementById("kcalDetalle").textContent =
+      fmtEntero(tot.kcal) + " de " + fmtEntero(obj.kcal) + " kcal";
+
+    // Barras
+    pintarBarra("Prot", tot.p, obj.p, "var(--prot)");
+    pintarBarra("Hc", tot.c, obj.c, "var(--hc)");
+    pintarBarra("Grasa", tot.g, obj.g, "var(--grasa)");
+
+    // Lista de comidas por bloque
+    var html = "";
+    BLOQUES.forEach(function (b) {
+      var items = dia.comidas.filter(function (it) { return it.bloque === b.id; });
+      var subtotal = items.reduce(function (s, it) { return s + it.kcal; }, 0);
+      html += '<div class="bloque">' +
+        '<div class="bloque-cab"><h2>' + b.nombre +
+        (items.length ? '<span class="total">' + fmtEntero(subtotal) + ' kcal</span>' : '') +
+        '</h2><button class="btn-mas" data-anadir="' + b.id + '" aria-label="Añadir en ' + b.nombre + '">+</button></div>';
+      if (!items.length) {
+        html += '<div class="vacio">Nada apuntado</div>';
+      }
+      items.forEach(function (it) {
+        var cantidad = it.modo === "100g"
+          ? fmtDecimal(it.cantidad) + " g · "
+          : (it.cantidad !== 1 ? fmtDecimal(it.cantidad) + " raciones · " : "");
+        html += '<div class="item">' +
+          '<div class="info"><div class="nombre">' + escaparHTML(it.nombre) + '</div>' +
+          '<div class="macros">' + cantidad + 'P ' + fmtDecimal(it.p) + ' · H ' + fmtDecimal(it.c) +
+          ' · G ' + fmtDecimal(it.g) + '</div></div>' +
+          '<div class="kcal">' + fmtEntero(it.kcal) + '</div>' +
+          '<button data-editar="' + it.id + '" aria-label="Editar">✏️</button>' +
+          '<button data-borrar="' + it.id + '" aria-label="Borrar">🗑️</button>' +
+          '</div>';
+      });
+      html += '</div>';
+    });
+    document.getElementById("listaComidas").innerHTML = html;
+  }
+
+  function pintarBarra(sufijo, valor, objetivo, colorNormal) {
+    var pct = objetivo > 0 ? valor / objetivo : 0;
+    var barra = document.getElementById("bar" + sufijo);
+    barra.style.width = Math.min(pct, 1) * 100 + "%";
+    // La proteína no se marca en rojo: pasarse de proteína no es un problema
+    barra.style.background = (pct > 1 && sufijo !== "Prot") ? "var(--rojo)" : colorNormal;
+    document.getElementById("txt" + sufijo).textContent =
+      fmtDecimal(valor) + " / " + fmtEntero(objetivo) + " g";
+  }
+
+  /* ============ FORMULARIO ============ */
+  var formulario = { idEditando: null, bloque: "desayuno", modo: "100g" };
+  var pendiente = null; // comida lista para revisar
+  var CAMPOS = ["fNombre", "fCantidad", "fKcal", "fProt", "fHc", "fGrasa"];
+
+  function bloqueSegunHora() {
+    var h = new Date().getHours();
+    if (h < 11) return "desayuno";
+    if (h < 16) return "comida";
+    if (h < 19) return "merienda";
+    if (h < 23) return "cena";
+    return "extra";
+  }
+
+  function abrirFormulario(bloque, item) {
+    CAMPOS.forEach(function (id) { document.getElementById(id).value = ""; });
+    document.getElementById("errorFormulario").textContent = "";
+
+    if (item) {
+      formulario.idEditando = item.id;
+      formulario.bloque = item.bloque;
+      formulario.modo = item.modo;
+      document.getElementById("fNombre").value = item.nombre;
+      document.getElementById("fCantidad").value = numCampo(item.cantidad);
+      document.getElementById("fKcal").value = numCampo(item.base.kcal);
+      document.getElementById("fProt").value = numCampo(item.base.p);
+      document.getElementById("fHc").value = numCampo(item.base.c);
+      document.getElementById("fGrasa").value = numCampo(item.base.g);
+      document.getElementById("tituloFormulario").textContent = "Editar comida";
+    } else {
+      formulario.idEditando = null;
+      formulario.bloque = bloque || bloqueSegunHora();
+      formulario.modo = "100g";
+      document.getElementById("tituloFormulario").textContent = "Añadir comida";
+    }
+    pintarFormulario();
+    mostrar("hojaFormulario");
+  }
+
+  function pintarFormulario() {
+    var html = "";
+    BLOQUES.forEach(function (b) {
+      html += '<button data-bloque="' + b.id + '" class="' + (formulario.bloque === b.id ? "activo" : "") + '">' + b.nombre + '</button>';
+    });
+    document.getElementById("bloquesForm").innerHTML = html;
+
+    var botonesModo = document.querySelectorAll("#selectorModo button");
+    for (var i = 0; i < botonesModo.length; i++) {
+      botonesModo[i].classList.toggle("activo", botonesModo[i].dataset.modo === formulario.modo);
+    }
+    var cantidad = document.getElementById("fCantidad");
+    if (formulario.modo === "100g") {
+      document.getElementById("etiquetaCantidad").textContent = "Gramos que comes";
+      cantidad.placeholder = "Ej.: 150";
+      document.getElementById("avisoBase").textContent = "Valores por cada 100 g (como en la etiqueta):";
+    } else {
+      document.getElementById("etiquetaCantidad").textContent = "Número de raciones";
+      cantidad.placeholder = "1";
+      document.getElementById("avisoBase").textContent = "Valores de 1 ración:";
+    }
+    actualizarVistaPrevia();
+  }
+
+  // Lee el formulario y calcula. Devuelve { error } o { comida }
+  function leerFormulario() {
+    var nombre = document.getElementById("fNombre").value.trim();
+    var cantidad = leerNumero(document.getElementById("fCantidad").value);
+    var kcal = leerNumero(document.getElementById("fKcal").value);
+    var p = leerNumero(document.getElementById("fProt").value);
+    var c = leerNumero(document.getElementById("fHc").value);
+    var g = leerNumero(document.getElementById("fGrasa").value);
+
+    if (formulario.modo === "racion" && cantidad === null) cantidad = 1;
+    if (!nombre) return { error: "Escribe un nombre." };
+    if (cantidad === null) return { error: "Escribe los gramos que comes." };
+    if (isNaN(cantidad) || cantidad <= 0) return { error: "La cantidad debe ser un número mayor que 0." };
+    if (kcal === null) return { error: "Escribe las kcal." };
+    if ([kcal, p, c, g].some(function (v) { return v !== null && isNaN(v); })) {
+      return { error: "Revisa los números: usa solo cifras y coma para los decimales." };
+    }
+    var base = { kcal: kcal, p: p || 0, c: c || 0, g: g || 0 };
+    var factor = formulario.modo === "100g" ? cantidad / 100 : cantidad;
+    return {
+      comida: {
+        id: formulario.idEditando || nuevoId(),
+        bloque: formulario.bloque,
+        nombre: nombre,
+        modo: formulario.modo,
+        cantidad: cantidad,
+        base: base,
+        kcal: Math.round(base.kcal * factor),
+        p: Math.round(base.p * factor * 10) / 10,
+        c: Math.round(base.c * factor * 10) / 10,
+        g: Math.round(base.g * factor * 10) / 10
+      }
+    };
+  }
+
+  function actualizarVistaPrevia() {
+    var r = leerFormulario();
+    var caja = document.getElementById("vistaPrevia");
+    if (r.comida) {
+      var x = r.comida;
+      caja.innerHTML = "Total: <b>" + fmtEntero(x.kcal) + " kcal</b> · P " + fmtDecimal(x.p) +
+        " g · H " + fmtDecimal(x.c) + " g · G " + fmtDecimal(x.g) + " g";
+    } else {
+      caja.textContent = "Rellena los datos y aquí verás el total.";
+    }
+  }
+
+  function revisar() {
+    var r = leerFormulario();
+    if (r.error) {
+      document.getElementById("errorFormulario").textContent = r.error;
+      return;
+    }
+    document.getElementById("errorFormulario").textContent = "";
+    pendiente = r.comida;
+    var nombreBloque = BLOQUES.filter(function (b) { return b.id === pendiente.bloque; })[0].nombre;
+    var cantidad = pendiente.modo === "100g"
+      ? fmtDecimal(pendiente.cantidad) + " g"
+      : fmtDecimal(pendiente.cantidad) + (pendiente.cantidad === 1 ? " ración" : " raciones");
+    var filas = [
+      ["Fecha", fechaBonita(fechaActual)],
+      ["Bloque", nombreBloque],
+      ["Comida", escaparHTML(pendiente.nombre)],
+      ["Cantidad", cantidad],
+      ["Kcal", fmtEntero(pendiente.kcal) + " kcal"],
+      ["Proteína", fmtDecimal(pendiente.p) + " g"],
+      ["Hidratos", fmtDecimal(pendiente.c) + " g"],
+      ["Grasa", fmtDecimal(pendiente.g) + " g"]
+    ];
+    document.getElementById("tablaRevision").innerHTML = filas.map(function (f) {
+      return "<tr><td>" + f[0] + "</td><td>" + f[1] + "</td></tr>";
+    }).join("");
+    mostrar("hojaRevision");
+  }
+
+  function guardarPendiente() {
+    if (!pendiente) return;
+    var dia = obtenerDiaParaEditar(claveFecha(fechaActual));
+    var pos = -1;
+    for (var i = 0; i < dia.comidas.length; i++) {
+      if (dia.comidas[i].id === pendiente.id) { pos = i; break; }
+    }
+    if (pos >= 0) dia.comidas[pos] = pendiente; else dia.comidas.push(pendiente);
+    if (guardarDatos()) {
+      pendiente = null;
+      cerrarHojas();
+      pintar();
+    }
+  }
+
+  function buscarComida(id) {
+    var dia = obtenerDia(claveFecha(fechaActual));
+    return dia.comidas.filter(function (it) { return it.id === id; })[0];
+  }
+
+  function borrarComida(id) {
+    var it = buscarComida(id);
+    if (!it) return;
+    if (!confirm("¿Borrar «" + it.nombre + "»?")) return;
+    var dia = obtenerDiaParaEditar(claveFecha(fechaActual));
+    dia.comidas = dia.comidas.filter(function (x) { return x.id !== id; });
+    guardarDatos();
+    pintar();
+  }
+
+  /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
+  function mostrar(id) {
+    ["hojaFormulario", "hojaRevision"].forEach(function (h) {
+      document.getElementById(h).classList.toggle("oculto", h !== id);
+    });
+    document.getElementById(id).scrollTop = 0;
+  }
+  function cerrarHojas() {
+    document.getElementById("hojaFormulario").classList.add("oculto");
+    document.getElementById("hojaRevision").classList.add("oculto");
+  }
+
+  /* ============ BOTONES ============ */
+  function moverDia(dias) {
+    fechaActual = new Date(fechaActual.getFullYear(), fechaActual.getMonth(), fechaActual.getDate() + dias);
+    pintar();
+  }
+  document.getElementById("diaAnterior").addEventListener("click", function () { moverDia(-1); });
+  document.getElementById("diaSiguiente").addEventListener("click", function () { moverDia(1); });
+  document.getElementById("cajaFecha").addEventListener("click", function () {
+    fechaActual = hoySinHora();
+    pintar();
+  });
+  document.getElementById("selectorTipo").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    obtenerDiaParaEditar(claveFecha(fechaActual)).tipo = b.dataset.tipo;
+    guardarDatos();
+    pintar();
+  });
+  document.getElementById("botonAnadir").addEventListener("click", function () { abrirFormulario(null, null); });
+  document.getElementById("listaComidas").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.anadir) abrirFormulario(b.dataset.anadir, null);
+    else if (b.dataset.editar) { var it = buscarComida(b.dataset.editar); if (it) abrirFormulario(null, it); }
+    else if (b.dataset.borrar) borrarComida(b.dataset.borrar);
+  });
+
+  document.getElementById("bloquesForm").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    formulario.bloque = b.dataset.bloque;
+    pintarFormulario();
+  });
+  document.getElementById("selectorModo").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    formulario.modo = b.dataset.modo;
+    pintarFormulario();
+  });
+  CAMPOS.forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () {
+      document.getElementById("errorFormulario").textContent = "";
+      actualizarVistaPrevia();
+    });
+  });
+  document.getElementById("cancelarFormulario").addEventListener("click", cerrarHojas);
+  document.getElementById("botonRevisar").addEventListener("click", revisar);
+  document.getElementById("botonGuardar").addEventListener("click", guardarPendiente);
+  document.getElementById("botonVolver").addEventListener("click", function () { mostrar("hojaFormulario"); });
+  document.getElementById("volverEditar").addEventListener("click", function () { mostrar("hojaFormulario"); });
+
+  // Si la app se queda abierta y cambia el día, vuelve a hoy al regresar a ella
+  var ultimoHoy = claveFecha(hoySinHora());
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && claveFecha(hoySinHora()) !== ultimoHoy) {
+      ultimoHoy = claveFecha(hoySinHora());
+      fechaActual = hoySinHora();
+      pintar();
+    }
+  });
+
+  pintar();
   </script>
 </body>
 </html>
