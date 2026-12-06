@@ -114,6 +114,21 @@
       width: 42px; height: 42px; border-radius: 12px; border: none; background: var(--borde); font-size: 18px;
     }
 
+    .nota-objetivo { font-size: 15px; color: var(--gris); text-align: center; margin: -2px 6px 14px; line-height: 1.4; }
+    .nota-objetivo b { color: var(--texto); }
+    .nota-objetivo .exceso { color: var(--ambar); }
+    .boton-ajustes { display: block; margin: 24px auto 0; min-height: 48px; padding: 0 22px; border: 1px solid var(--borde); border-radius: 14px; background: transparent; font-weight: 600; }
+    .dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; }
+    .dias-semana button { min-height: 46px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); font-weight: 700; color: var(--gris); }
+    .dias-semana button.activo { border-color: var(--verde); color: var(--texto); background: #14532d; }
+    .explicacion { font-size: 14px; color: var(--gris); margin-top: 6px; line-height: 1.4; }
+    .banda-actualizar {
+      position: fixed; left: 12px; right: 12px; top: calc(70px + env(safe-area-inset-top)); z-index: 30;
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px;
+      background: #1e3a8a; color: #eff6ff; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: 496px; margin: 0 auto;
+    }
+    .banda-actualizar span { flex: 1; }
+    .banda-actualizar button { min-height: 44px; padding: 0 16px; border: none; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-weight: 800; }
     .version { text-align: center; color: #6b7280; font-size: 13px; margin-top: 28px; }
 
     /* Barra inferior con los 3 botones de añadir */
@@ -270,6 +285,7 @@
         <div id="kcalDetalle" class="detalle"></div>
       </div>
     </section>
+    <div id="notaObjetivo" class="nota-objetivo"></div>
 
     <!-- Barras de macros -->
     <section class="barras">
@@ -290,7 +306,8 @@
     <!-- Lista de comidas -->
     <section id="listaComidas"></section>
 
-    <p class="version">Versión 0.4 · Fase 4</p>
+    <button id="botonAjustes" class="boton-ajustes">⚙️ Ajustes y objetivos</button>
+    <p class="version" id="textoVersion"></p>
   </main>
 
   <!-- BARRA INFERIOR: las 4 formas de añadir -->
@@ -302,6 +319,10 @@
   </nav>
 
   <div id="aviso" class="aviso oculto"></div>
+  <div id="bandaActualizar" class="banda-actualizar oculto">
+    <span>Hay una versión nueva de la app</span>
+    <button id="botonActualizar">Actualizar</button>
+  </div>
 
   <!-- HOJA 1: formulario manual -->
   <div id="hojaFormulario" class="hoja oculto">
@@ -413,6 +434,42 @@
     </div>
   </div>
 
+  <!-- HOJA 7: ajustes y objetivos -->
+  <div id="hojaAjustes" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarAjustes">Cancelar</button>
+        <h2>Ajustes</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div class="rejilla">
+        <label class="campo">Kcal día de entreno
+          <input id="aKcalEntreno" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="campo">Kcal día de descanso
+          <input id="aKcalDescanso" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="campo">Proteína (g)
+          <input id="aProteina" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="campo">Grasa (g)
+          <input id="aGrasa" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+      </div>
+      <div class="explicacion" id="explicacionHc"></div>
+
+      <div class="titulo-campo">¿Qué días entrenas?</div>
+      <div class="dias-semana" id="diasEntreno"></div>
+      <div class="explicacion">Esos días empiezan como «Entreno». Cualquier día puedes cambiarlo a mano en la pantalla Hoy.</div>
+
+      <label class="casilla"><input type="checkbox" id="aCompensar"> Repartir los excesos en los días siguientes</label>
+      <div class="explicacion">Si un día te pasas, el exceso se reparte entre los 3–7 días siguientes: como mucho −300 kcal por día, nunca por debajo de 2.300 kcal y sin tocar la proteína. Lo que no quepa en 7 días se descarta. Comer de menos no se acumula.</div>
+
+      <div class="error" id="errorAjustes"></div>
+      <button class="boton-principal" id="guardarAjustes">Guardar ajustes</button>
+    </div>
+  </div>
+
   <!-- HOJA 4: lista de favoritas -->
   <div id="hojaFavoritas" class="hoja oculto">
     <div class="contenido-hoja">
@@ -450,12 +507,21 @@
   "use strict";
 
   /* ============ CONFIGURACIÓN ============ */
-  // Objetivos del plan (en la fase 5 se podrán editar en Ajustes)
-  var OBJETIVOS = {
-    kcal: { entreno: 2900, descanso: 2650 },
+  var VERSION_APP = "0.5";
+  // Objetivos iniciales del plan (se cambian en Ajustes)
+  var AJUSTES_INICIALES = {
+    kcalEntreno: 2900,
+    kcalDescanso: 2650,
     proteina: 180,
-    grasa: 75
+    grasa: 75,
+    diasEntreno: [],      // 0 = domingo, 1 = lunes ... 6 = sábado
+    compensar: true
   };
+  // Reglas del reparto del exceso
+  var MAX_COMPENSACION_DIA = 300;
+  var MINIMO_KCAL_DIA = 2300;
+  var DIAS_REPARTO_MIN = 3;
+  var DIAS_REPARTO_MAX = 7;
   var BLOQUES = [
     { id: "desayuno", nombre: "Desayuno" },
     { id: "comida",   nombre: "Comida" },
@@ -479,6 +545,7 @@
         if (d && typeof d === "object" && d.dias) {
           if (!Array.isArray(d.favoritas)) d.favoritas = [];
           if (!d.productos || typeof d.productos !== "object") d.productos = {};
+          completarAjustes(d);
           return d;
         }
       } catch (e) {
@@ -486,7 +553,17 @@
         try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
       }
     }
-    return { version: 1, dias: {}, favoritas: [], productos: {} };
+    var nuevo = { version: 1, dias: {}, favoritas: [], productos: {} };
+    completarAjustes(nuevo);
+    return nuevo;
+  }
+  function completarAjustes(d) {
+    if (!d.ajustes || typeof d.ajustes !== "object") d.ajustes = {};
+    Object.keys(AJUSTES_INICIALES).forEach(function (k) {
+      if (d.ajustes[k] === undefined) {
+        d.ajustes[k] = Array.isArray(AJUSTES_INICIALES[k]) ? AJUSTES_INICIALES[k].slice() : AJUSTES_INICIALES[k];
+      }
+    });
   }
 
   function guardarDatos() {
@@ -505,18 +582,74 @@
   }
 
   function obtenerDia(clave) {
-    return datos.dias[clave] || { tipo: "descanso", comidas: [] };
+    return datos.dias[clave] || { comidas: [] };
   }
   function obtenerDiaParaEditar(clave) {
-    if (!datos.dias[clave]) datos.dias[clave] = { tipo: "descanso", comidas: [] };
+    if (!datos.dias[clave]) datos.dias[clave] = { comidas: [] };
     return datos.dias[clave];
   }
 
-  function objetivosDelDia(tipo) {
-    var kcal = OBJETIVOS.kcal[tipo];
-    var p = OBJETIVOS.proteina, g = OBJETIVOS.grasa;
-    var c = Math.round((kcal - p * 4 - g * 9) / 4); // hidratos = el resto
-    return { kcal: kcal, p: p, c: c, g: g };
+  /* ============ OBJETIVOS Y REPARTO DEL EXCESO ============ */
+  // Tipo de día: el que elijas a mano; si no, según tus días de entreno
+  function tipoDelDia(clave) {
+    var d = datos.dias[clave];
+    if (d && d.tipo) return d.tipo;
+    var diaSemana = fechaDesdeClave(clave).getDay();
+    return datos.ajustes.diasEntreno.indexOf(diaSemana) >= 0 ? "entreno" : "descanso";
+  }
+  function kcalBase(clave) {
+    return tipoDelDia(clave) === "entreno" ? datos.ajustes.kcalEntreno : datos.ajustes.kcalDescanso;
+  }
+  function consumoDia(clave) {
+    var d = datos.dias[clave];
+    if (!d) return 0;
+    return d.comidas.reduce(function (s, it) { return s + it.kcal; }, 0);
+  }
+  function sumarDias(clave, n) {
+    var f = fechaDesdeClave(clave);
+    return claveFecha(new Date(f.getFullYear(), f.getMonth(), f.getDate() + n));
+  }
+
+  // Reparte cada exceso entre los días siguientes:
+  // - entre 3 y 7 días, como máximo -300 kcal de compensación por día (sumando todos los excesos)
+  // - ningún objetivo por debajo de 2.300 kcal; la proteína no se toca
+  // - lo que no cabe en 7 días se descarta; comer de menos no se acumula
+  function calcularReparto(claveHasta) {
+    var reduccion = {}, origen = {}, excesos = {};
+    if (!datos.ajustes.compensar) return { reduccion: reduccion, origen: origen, excesos: excesos };
+    for (var i = -21; i <= 0; i++) {
+      var k = sumarDias(claveHasta, i);
+      var exceso = Math.round(consumoDia(k) - kcalBase(k));
+      if (exceso <= 0) continue;
+      var nDias = Math.min(DIAS_REPARTO_MAX, Math.max(DIAS_REPARTO_MIN, Math.ceil(exceso / MAX_COMPENSACION_DIA)));
+      var porDia = Math.ceil(exceso / nDias);
+      var queda = exceso;
+      var reparto = [];
+      for (var j = 1; j <= DIAS_REPARTO_MAX && queda > 0; j++) {
+        var kd = sumarDias(k, j);
+        var ya = reduccion[kd] || 0;
+        var hueco = Math.min(MAX_COMPENSACION_DIA - ya, kcalBase(kd) - MINIMO_KCAL_DIA - ya);
+        if (hueco <= 0) continue;
+        var quiero = j <= nDias ? porDia : queda;
+        var poner = Math.min(hueco, quiero, queda);
+        if (poner <= 0) continue;
+        reduccion[kd] = ya + poner;
+        (origen[kd] = origen[kd] || []).push({ desde: k, kcal: poner });
+        reparto.push({ dia: kd, kcal: poner });
+        queda -= poner;
+      }
+      excesos[k] = { exceso: exceso, reparto: reparto, descartado: queda };
+    }
+    return { reduccion: reduccion, origen: origen, excesos: excesos };
+  }
+
+  function objetivosDelDia(clave, reparto) {
+    var base = kcalBase(clave);
+    var menos = (reparto && reparto.reduccion[clave]) || 0;
+    var kcal = base - menos;
+    var p = datos.ajustes.proteina, g = datos.ajustes.grasa;
+    var c = Math.max(0, Math.round((kcal - p * 4 - g * 9) / 4)); // hidratos = el resto
+    return { kcal: kcal, base: base, menos: menos, p: p, c: c, g: g };
   }
 
   /* ============ FECHAS Y NÚMEROS ============ */
@@ -583,7 +716,9 @@
   function pintar() {
     var clave = claveFecha(fechaActual);
     var dia = obtenerDia(clave);
-    var obj = objetivosDelDia(dia.tipo);
+    var tipo = tipoDelDia(clave);
+    var reparto = calcularReparto(clave);
+    var obj = objetivosDelDia(clave, reparto);
 
     // Cabecera
     document.getElementById("textoDia").textContent = nombreDia(fechaActual);
@@ -593,7 +728,7 @@
     // Tipo de día
     var botonesTipo = document.querySelectorAll("#selectorTipo button");
     for (var i = 0; i < botonesTipo.length; i++) {
-      botonesTipo[i].classList.toggle("activo", botonesTipo[i].dataset.tipo === dia.tipo);
+      botonesTipo[i].classList.toggle("activo", botonesTipo[i].dataset.tipo === tipo);
     }
 
     // Totales del día
@@ -623,6 +758,7 @@
     grande.style.color = color;
     document.getElementById("kcalDetalle").textContent =
       fmtEntero(tot.kcal) + " de " + fmtEntero(obj.kcal) + " kcal";
+    pintarNotaObjetivo(clave, obj, reparto);
 
     // Barras
     pintarBarra("Prot", tot.p, obj.p, "var(--prot)");
@@ -658,6 +794,42 @@
       html += '</div>';
     });
     document.getElementById("listaComidas").innerHTML = html;
+  }
+
+  function diaCorto(clave) {
+    var d = fechaDesdeClave(clave);
+    var n = nombreDia(d);
+    if (n === "Hoy" || n === "Ayer" || n === "Mañana") return n.toLowerCase();
+    return "el " + n.toLowerCase() + " " + dos(d.getDate()) + "/" + dos(d.getMonth() + 1);
+  }
+
+  function pintarNotaObjetivo(clave, obj, reparto) {
+    var partes = [];
+    if (obj.menos > 0) {
+      var desde = (reparto.origen[clave] || []).map(function (o) { return diaCorto(o.desde); });
+      partes.push("Objetivo: " + fmtEntero(obj.base) + " − " + fmtEntero(obj.menos) + " = <b>" + fmtEntero(obj.kcal) +
+        " kcal</b>, para compensar el exceso " + desde.map(function (x) {
+        return x.indexOf("el ") === 0 ? "del " + x.slice(3) : "de " + x;
+      }).join(" y ") + ".");
+    }
+    var ex = reparto.excesos[clave];
+    if (ex) {
+      var txt = '<span class="exceso">' + fmtEntero(ex.exceso) + " kcal por encima de tu objetivo base.</span> ";
+      if (ex.reparto.length) {
+        var iguales = ex.reparto.every(function (r) { return r.kcal === ex.reparto[0].kcal; });
+        txt += iguales
+          ? "Se compensa con −" + fmtEntero(ex.reparto[0].kcal) + " kcal durante " + ex.reparto.length + (ex.reparto.length === 1 ? " día." : " días.")
+          : "Se reparte en " + ex.reparto.length + " días: " + ex.reparto.map(function (r) { return "−" + fmtEntero(r.kcal); }).join(", ") + " kcal.";
+      }
+      if (ex.descartado > 0) {
+        txt += " Hay " + fmtEntero(ex.descartado) + " kcal que no caben con los límites: se descartan y seguimos sin problema.";
+      }
+      partes.push(txt);
+    }
+    if (!datos.ajustes.compensar && consumoDia(clave) > obj.base) {
+      partes.push("El reparto del exceso está desactivado en Ajustes.");
+    }
+    document.getElementById("notaObjetivo").innerHTML = partes.join("<br>");
   }
 
   function pintarBarra(sufijo, valor, objetivo, colorNormal) {
@@ -1453,8 +1625,88 @@
     });
   }
 
+  /* ============ AJUSTES ============ */
+  var NOMBRES_DIAS = [[1, "L"], [2, "M"], [3, "X"], [4, "J"], [5, "V"], [6, "S"], [0, "D"]];
+  var diasElegidos = [];
+
+  function abrirAjustes() {
+    var a = datos.ajustes;
+    document.getElementById("aKcalEntreno").value = a.kcalEntreno;
+    document.getElementById("aKcalDescanso").value = a.kcalDescanso;
+    document.getElementById("aProteina").value = a.proteina;
+    document.getElementById("aGrasa").value = a.grasa;
+    document.getElementById("aCompensar").checked = !!a.compensar;
+    document.getElementById("errorAjustes").textContent = "";
+    diasElegidos = a.diasEntreno.slice();
+    pintarAjustes();
+    mostrar("hojaAjustes");
+  }
+
+  function pintarAjustes() {
+    document.getElementById("diasEntreno").innerHTML = NOMBRES_DIAS.map(function (d) {
+      return '<button data-dia="' + d[0] + '" class="' + (diasElegidos.indexOf(d[0]) >= 0 ? "activo" : "") + '">' + d[1] + '</button>';
+    }).join("");
+    var r = leerAjustes();
+    var ex = document.getElementById("explicacionHc");
+    if (r.ajustes) {
+      var hc = function (k) { return Math.round((k - r.ajustes.proteina * 4 - r.ajustes.grasa * 9) / 4); };
+      ex.textContent = "Hidratos (el resto): " + fmtEntero(hc(r.ajustes.kcalEntreno)) + " g en entreno y " +
+        fmtEntero(hc(r.ajustes.kcalDescanso)) + " g en descanso.";
+    } else {
+      ex.textContent = "";
+    }
+  }
+
+  function leerAjustes() {
+    var ke = leerNumero(document.getElementById("aKcalEntreno").value);
+    var kd = leerNumero(document.getElementById("aKcalDescanso").value);
+    var p = leerNumero(document.getElementById("aProteina").value);
+    var g = leerNumero(document.getElementById("aGrasa").value);
+    if ([ke, kd, p, g].some(function (v) { return v === null || isNaN(v); })) return { error: "Rellena los 4 números." };
+    if (ke < MINIMO_KCAL_DIA || kd < MINIMO_KCAL_DIA) return { error: "Las kcal no pueden bajar de " + fmtEntero(MINIMO_KCAL_DIA) + " (límite de seguridad del plan)." };
+    if (ke > 5000 || kd > 5000) return { error: "Revisa las kcal: parecen demasiado altas." };
+    if (p < 60 || p > 300) return { error: "La proteína debe estar entre 60 y 300 g." };
+    if (g < 30 || g > 200) return { error: "La grasa debe estar entre 30 y 200 g." };
+    if (Math.min(ke, kd) - p * 4 - g * 9 < 0) return { error: "Con esa proteína y grasa no quedan kcal para hidratos." };
+    return { ajustes: {
+      kcalEntreno: Math.round(ke), kcalDescanso: Math.round(kd), proteina: Math.round(p), grasa: Math.round(g),
+      diasEntreno: diasElegidos.slice().sort(), compensar: document.getElementById("aCompensar").checked
+    } };
+  }
+
+  function guardarAjustes() {
+    var r = leerAjustes();
+    if (r.error) { document.getElementById("errorAjustes").textContent = r.error; return; }
+    datos.ajustes = r.ajustes;
+    if (guardarDatos()) {
+      cerrarHojas();
+      pintar();
+      mostrarAviso("✅ Ajustes guardados");
+    }
+  }
+
+  /* ============ AVISO DE VERSIÓN NUEVA ============ */
+  // Mira si en GitHub hay una versión más nueva que la que está abierta
+  var comprobandoVersion = false;
+  function comprobarVersion() {
+    if (comprobandoVersion || !navigator.onLine || location.protocol.indexOf("http") !== 0) return;
+    comprobandoVersion = true;
+    var base = location.pathname.replace(/[^\/]*$/, "");
+    fetch(base + "index.html?comprobar=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.text() : "";
+    }).then(function (html) {
+      comprobandoVersion = false;
+      var m = /var VERSION_APP = "([^"]+)"/.exec(html);
+      if (m && m[1] !== VERSION_APP) {
+        // Refresca la copia guardada del iPhone para que el icono abra la nueva
+        try { fetch(base, { cache: "reload" }).catch(function () {}); } catch (e) {}
+        document.getElementById("bandaActualizar").classList.remove("oculto");
+      }
+    }).catch(function () { comprobandoVersion = false; });
+  }
+
   /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
-  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner"];
+  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner", "hojaAjustes"];
   function mostrar(id) {
     if (id !== "hojaEscaner") pararCamara();
     HOJAS.forEach(function (h) {
@@ -1478,6 +1730,30 @@
     fechaActual = hoySinHora();
     pintar();
   });
+  // Ajustes
+  document.getElementById("botonAjustes").addEventListener("click", abrirAjustes);
+  document.getElementById("cancelarAjustes").addEventListener("click", cerrarHojas);
+  document.getElementById("guardarAjustes").addEventListener("click", guardarAjustes);
+  document.getElementById("diasEntreno").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var d = +b.dataset.dia;
+    var pos = diasElegidos.indexOf(d);
+    if (pos >= 0) diasElegidos.splice(pos, 1); else diasElegidos.push(d);
+    pintarAjustes();
+  });
+  ["aKcalEntreno", "aKcalDescanso", "aProteina", "aGrasa"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () {
+      document.getElementById("errorAjustes").textContent = "";
+      pintarAjustes();
+    });
+  });
+
+  // Actualizar a la versión nueva
+  document.getElementById("botonActualizar").addEventListener("click", function () {
+    location.replace(location.pathname.replace(/[^\/]*$/, "") + "?v=" + Date.now());
+  });
+
   document.getElementById("selectorTipo").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b) return;
@@ -1576,6 +1852,7 @@
   // Si la app se queda abierta y cambia el día, vuelve a hoy al regresar a ella
   var ultimoHoy = claveFecha(hoySinHora());
   document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") comprobarVersion();
     // Si sales de la app con el escáner abierto, se apaga la cámara
     if (document.visibilityState === "hidden") pararCamara();
     if (document.visibilityState === "visible" &&
@@ -1589,7 +1866,9 @@
     }
   });
 
+  document.getElementById("textoVersion").textContent = "Versión " + VERSION_APP + " · Fase 5";
   pintar();
+  comprobarVersion();
   </script>
 </body>
 </html>
