@@ -324,6 +324,26 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
 .casilla input { accent-color: var(--acento); }
 .version { color: #48484a; }
 .seccion-titulo { font-size: 22px; letter-spacing: -0.02em; }
+/* ===== ENTRENOS ===== */
+.ejercicio { background: var(--tarjeta); border-radius: 12px; padding: 12px; margin-top: 12px; }
+.ejercicio .cab { display: flex; gap: 8px; align-items: center; }
+.ejercicio .cab input { flex: 1; min-height: 46px; padding: 10px 12px; font-size: 17px; font-weight: 600; color: var(--texto); background: var(--tarjeta2); border: none; border-radius: 10px; outline: none; }
+.ejercicio .pista-ult { font-size: 13px; color: var(--gris); margin: 6px 2px 4px; min-height: 1em; }
+.serie { display: grid; grid-template-columns: 54px 1fr 1fr 40px; gap: 8px; align-items: center; margin-top: 6px; }
+.serie .num { color: var(--gris); font-size: 14px; }
+.serie input { min-height: 44px; width: 100%; padding: 8px 10px; font-size: 17px; text-align: center; color: var(--texto); background: var(--tarjeta2); border: none; border-radius: 10px; outline: none; }
+.serie input:focus, .ejercicio .cab input:focus { box-shadow: 0 0 0 2px var(--azul); }
+.cab-series { display: grid; grid-template-columns: 54px 1fr 1fr 40px; gap: 8px; font-size: 12px; color: var(--gris); text-align: center; margin-top: 4px; }
+.btn-x { width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: var(--rojo); font-size: 18px; }
+.btn-linea { min-height: 40px; margin-top: 8px; padding: 0 14px; border: none; border-radius: 10px; background: var(--tarjeta2); color: var(--azul); font-weight: 600; }
+.hist-ej { margin-top: 8px; }
+.hist-ej > button { width: 100%; text-align: left; background: var(--tarjeta); border: none; border-radius: 12px; padding: 12px 14px; min-height: 54px; }
+.hist-ej .nombre { font-weight: 600; display: block; }
+.hist-ej .linea { font-size: 13px; color: var(--gris); }
+.hist-ej .detalle { padding: 6px 14px 4px; font-size: 14px; color: var(--gris); line-height: 1.6; }
+.hist-ej .detalle b { color: var(--texto); }
+.tarjeta-peso .info + .info { margin-top: 8px; padding-top: 8px; border-top: .5px solid var(--separador); }
+
 /* ===== ESTILO C · iOS sobrio ===== */
 .circulo-fondo, .circulo-valor { stroke-width: 12; }
 .centro-circulo .grande { font-weight: 600; font-size: 50px; }
@@ -392,6 +412,16 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
       <div class="botones">
         <button id="botonPeso">⚖️ Peso y cintura</button>
         <button id="botonProgreso">📈 Progreso</button>
+      </div>
+    </section>
+
+    <!-- Actividad y entreno del día -->
+    <section class="tarjeta-peso">
+      <div class="info" id="textoActividad"></div>
+      <div class="info" id="textoEntreno"></div>
+      <div class="botones">
+        <button id="botonGarmin">⌚ Pegar Garmin</button>
+        <button id="botonEntreno">🏋️ Entreno</button>
       </div>
     </section>
 
@@ -565,6 +595,10 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
       <div class="explicacion">Semanas de lunes a domingo. Ritmo esperado del plan: bajar entre 0,2 y 0,3 kg por semana.</div>
       <div id="tablaResumen"></div>
 
+      <div class="seccion-titulo">Pasos · últimas 2 semanas</div>
+      <div class="caja-grafica"><canvas id="graficaPasos"></canvas></div>
+      <div class="explicacion" id="notaGraficaPasos"></div>
+
       <div class="seccion-titulo">Peso · últimas 8 semanas</div>
       <div class="caja-grafica"><canvas id="graficaPeso"></canvas></div>
       <div class="explicacion" id="notaGraficaPeso"></div>
@@ -572,6 +606,37 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
       <div class="seccion-titulo">Cintura · últimas 8 semanas</div>
       <div class="caja-grafica"><canvas id="graficaCintura"></canvas></div>
       <div class="explicacion" id="notaGraficaCintura"></div>
+    </div>
+  </div>
+
+  <!-- HOJA 10: entreno del día -->
+  <div id="hojaEntreno" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="cancelarEntreno">Cancelar</button>
+        <h2>Entreno</h2>
+        <button class="btn-texto" id="abrirHistorial">Historial</button>
+      </div>
+      <div class="titulo-campo" id="fechaEntreno"></div>
+      <div class="explicacion">Apunta cada serie: repeticiones y kg (0 si es con tu peso corporal).</div>
+      <div id="listaEjercicios"></div>
+      <datalist id="ejerciciosConocidos"></datalist>
+      <button class="boton-secundario" id="anadirEjercicio">＋ Añadir ejercicio</button>
+      <div class="error" id="errorEntreno"></div>
+      <button class="boton-principal" id="guardarEntreno">Guardar entreno</button>
+      <button class="boton-secundario oculto" id="borrarEntreno">🗑️ Borrar el entreno de este día</button>
+    </div>
+  </div>
+
+  <!-- HOJA 11: historial por ejercicio -->
+  <div id="hojaHistorial" class="hoja oculto">
+    <div class="contenido-hoja">
+      <div class="hoja-cab">
+        <button class="btn-texto" id="volverEntreno">‹ Entreno</button>
+        <h2>Historial</h2>
+        <span style="width:70px"></span>
+      </div>
+      <div id="listaHistorial"></div>
     </div>
   </div>
 
@@ -658,7 +723,7 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
   "use strict";
 
   /* ============ CONFIGURACIÓN ============ */
-  var VERSION_APP = "0.7";
+  var VERSION_APP = "0.8";
   // Objetivos iniciales del plan (se cambian en Ajustes)
   var AJUSTES_INICIALES = {
     kcalEntreno: 2900,
@@ -707,6 +772,8 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
           if (!d.productos || typeof d.productos !== "object") d.productos = {};
           completarAjustes(d);
           if (!d.medidas || typeof d.medidas !== "object") d.medidas = {};
+          if (!d.entrenos || typeof d.entrenos !== "object") d.entrenos = {};
+          if (!d.actividad || typeof d.actividad !== "object") d.actividad = {};
           return d;
         }
       } catch (e) {
@@ -714,7 +781,7 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
         try { localStorage.setItem(CLAVE_GUARDADO + "_danado_" + Date.now(), texto); } catch (e2) {}
       }
     }
-    var nuevo = { version: 1, dias: {}, favoritas: [], productos: {}, medidas: {} };
+    var nuevo = { version: 1, dias: {}, favoritas: [], productos: {}, medidas: {}, entrenos: {}, actividad: {} };
     completarAjustes(nuevo);
     return nuevo;
   }
@@ -921,6 +988,7 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
       fmtEntero(tot.kcal) + " de " + fmtEntero(obj.kcal) + " kcal";
     pintarNotaObjetivo(clave, obj, reparto);
     pintarTarjetaPeso(clave);
+    pintarTarjetaActividad(clave);
 
     // Barras
     pintarBarra("Prot", tot.p, obj.p, "var(--prot)");
@@ -1789,6 +1857,225 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
     });
   }
 
+  /* ============ ACTIVIDAD (GARMIN → SALUD → ATAJO) ============ */
+  // Convierte "10.234", "10234", "420,5", "1.420,5" o "420.5" en número
+  function numeroAtajo(t) {
+    var x = String(t || "").replace(/[^\d.,]/g, "");
+    if (!x) return NaN;
+    var hayPunto = x.indexOf(".") >= 0, hayComa = x.indexOf(",") >= 0;
+    if (hayPunto && hayComa) {
+      if (x.lastIndexOf(",") > x.lastIndexOf(".")) x = x.replace(/\./g, "").replace(",", ".");
+      else x = x.replace(/,/g, "");
+    } else if (hayComa) {
+      x = /^\d{1,3}(,\d{3})+$/.test(x) ? x.replace(/,/g, "") : x.replace(",", ".");
+    } else if (hayPunto) {
+      if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
+    }
+    var n = parseFloat(x);
+    return isFinite(n) ? n : NaN;
+  }
+
+  // Formato que copia el Atajo: NCG1|AAAA-MM-DD|pasos|kcal activas
+  function procesarGarmin(texto) {
+    var lineas = String(texto || "").split(/\r?\n/).map(function (l) { return l.trim(); })
+      .filter(function (l) { return l.indexOf("NCG1|") >= 0; });
+    if (!lineas.length) return { error: "No encuentro datos del Garmin en el portapapeles. Ejecuta antes el atajo «NutriCoach Garmin»." };
+    var guardados = [];
+    for (var i = 0; i < lineas.length; i++) {
+      var p = lineas[i].slice(lineas[i].indexOf("NCG1|")).split("|");
+      var fecha = (p[1] || "").trim();
+      var pasos = numeroAtajo(p[2]);
+      var kcal = numeroAtajo(p[3]);
+      if (!claveValida(fecha)) return { error: "La fecha del atajo no es válida («" + fecha + "»). Revisa el paso «Formatear fecha»." };
+      if (isNaN(pasos) || pasos < 0 || pasos > 150000) return { error: "Los pasos del atajo no son válidos («" + (p[2] || "") + "»)." };
+      if (p[3] !== undefined && p[3].trim() !== "" && (isNaN(kcal) || kcal < 0 || kcal > 10000)) return { error: "Las kcal activas del atajo no son válidas («" + p[3] + "»)." };
+      var a = { pasos: Math.round(pasos), recibido: Date.now() };
+      if (!isNaN(kcal)) a.kcalActivas = Math.round(kcal);
+      datos.actividad[fecha] = a;
+      guardados.push(fecha);
+    }
+    return { fechas: guardados };
+  }
+
+  function pegarGarmin() {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      alert("Este iPhone no deja leer el portapapeles desde la app.");
+      return;
+    }
+    navigator.clipboard.readText().then(function (t) {
+      var r = procesarGarmin(t);
+      if (r.error) { mostrarAviso("⚠️ " + r.error); return; }
+      guardarDatos();
+      var f = r.fechas[r.fechas.length - 1];
+      fechaActual = fechaDesdeClave(f);
+      pintar();
+      var a = datos.actividad[f];
+      mostrarAviso("⌚ " + fmtEntero(a.pasos) + " pasos" + (a.kcalActivas !== undefined ? " y " + fmtEntero(a.kcalActivas) + " kcal activas" : "") + " guardados");
+    }).catch(function () {
+      mostrarAviso("⚠️ No he podido leer el portapapeles. Pulsa «Pegar» cuando el iPhone lo pregunte.");
+    });
+  }
+
+  function pintarTarjetaActividad(clave) {
+    var a = datos.actividad[clave];
+    var t = document.getElementById("textoActividad");
+    if (a) {
+      t.innerHTML = "👟 <b>" + fmtEntero(a.pasos) + "</b> pasos" +
+        (a.kcalActivas !== undefined ? " · 🔥 <b>" + fmtEntero(a.kcalActivas) + "</b> kcal activas" : "") +
+        "<br>Del Garmin, recibido a las " + new Date(a.recibido).toTimeString().slice(0, 5) +
+        ". Las kcal activas no se suman al objetivo: tu objetivo ya cuenta con tu actividad.";
+    } else {
+      t.textContent = "Sin datos del Garmin este día.";
+    }
+    var e = datos.entrenos[clave];
+    var te = document.getElementById("textoEntreno");
+    if (e && e.ejercicios.length) {
+      var series = e.ejercicios.reduce(function (s, x) { return s + x.series.length; }, 0);
+      te.innerHTML = "🏋️ Entreno: <b>" + e.ejercicios.length + (e.ejercicios.length === 1 ? " ejercicio" : " ejercicios") +
+        "</b>, " + series + " series<br>" + e.ejercicios.map(function (x) { return escaparHTML(x.nombre); }).join(", ");
+    } else {
+      te.textContent = "Sin entreno apuntado este día.";
+    }
+    document.getElementById("botonEntreno").textContent = e ? "🏋️ Ver entreno" : "🏋️ Apuntar entreno";
+  }
+
+  /* ============ ENTRENOS ============ */
+  var entrenoEdit = null; // copia de trabajo: { ejercicios: [{ nombre, series: [{ reps, kg }] }] }
+
+  function fmtSerie(s) { return (s.kg ? fmtDecimal(s.kg) + " kg" : "peso corporal") + " × " + s.reps; }
+
+  // Todas las veces que has hecho un ejercicio, de la más reciente a la más antigua
+  function historialDe(nombre, antesDe) {
+    var n = nombre.trim().toLowerCase();
+    if (!n) return [];
+    return Object.keys(datos.entrenos).sort().reverse().filter(function (f) { return !antesDe || f < antesDe; })
+      .map(function (f) {
+        var ej = datos.entrenos[f].ejercicios.filter(function (x) { return x.nombre.toLowerCase() === n; })[0];
+        return ej ? { fecha: f, series: ej.series } : null;
+      }).filter(Boolean);
+  }
+
+  function textoUltimaVez(nombre) {
+    var h = historialDe(nombre, claveFecha(fechaActual));
+    if (!h.length) return nombre.trim() ? "Primera vez que lo apuntas." : "";
+    var u = h[0], f = fechaDesdeClave(u.fecha);
+    return "Última vez (" + dos(f.getDate()) + "/" + dos(f.getMonth() + 1) + "): " + u.series.map(fmtSerie).join(", ");
+  }
+
+  function nombresEjercicios() {
+    var vistos = {}, lista = [];
+    Object.keys(datos.entrenos).sort().reverse().forEach(function (f) {
+      datos.entrenos[f].ejercicios.forEach(function (x) {
+        var k = x.nombre.toLowerCase();
+        if (!vistos[k]) { vistos[k] = true; lista.push(x.nombre); }
+      });
+    });
+    return lista;
+  }
+
+  function abrirEntreno() {
+    var clave = claveFecha(fechaActual);
+    var e = datos.entrenos[clave];
+    entrenoEdit = e ? JSON.parse(JSON.stringify(e)) : { ejercicios: [] };
+    entrenoEdit.ejercicios.forEach(function (x) { x.series = x.series.map(function (s) { return { reps: String(s.reps), kg: numCampo(s.kg) }; }); });
+    if (!entrenoEdit.ejercicios.length) entrenoEdit.ejercicios.push({ nombre: "", series: [{ reps: "", kg: "" }] });
+    document.getElementById("fechaEntreno").textContent = "Fecha: " + fechaBonita(fechaActual);
+    document.getElementById("errorEntreno").textContent = "";
+    document.getElementById("borrarEntreno").classList.toggle("oculto", !e);
+    document.getElementById("ejerciciosConocidos").innerHTML = nombresEjercicios().map(function (n) {
+      return '<option value="' + escaparHTML(n) + '">';
+    }).join("");
+    pintarEntreno();
+    mostrar("hojaEntreno");
+  }
+
+  function pintarEntreno() {
+    document.getElementById("listaEjercicios").innerHTML = entrenoEdit.ejercicios.map(function (ej, i) {
+      return '<div class="ejercicio" data-ej="' + i + '">' +
+        '<div class="cab"><input data-campo="nombre" data-ej="' + i + '" list="ejerciciosConocidos" placeholder="Ejercicio (ej.: Sentadilla)" value="' + escaparHTML(ej.nombre) + '" autocomplete="off">' +
+        '<button class="btn-x" data-quitarej="' + i + '" aria-label="Quitar ejercicio">✕</button></div>' +
+        '<div class="pista-ult" id="ult' + i + '">' + escaparHTML(textoUltimaVez(ej.nombre)) + '</div>' +
+        '<div class="cab-series"><span>Serie</span><span>Reps</span><span>Kg</span><span></span></div>' +
+        ej.series.map(function (s, j) {
+          return '<div class="serie"><span class="num">' + (j + 1) + 'ª</span>' +
+            '<input data-campo="reps" data-ej="' + i + '" data-se="' + j + '" inputmode="numeric" value="' + escaparHTML(s.reps) + '" placeholder="8">' +
+            '<input data-campo="kg" data-ej="' + i + '" data-se="' + j + '" inputmode="decimal" value="' + escaparHTML(s.kg) + '" placeholder="0">' +
+            '<button class="btn-x" data-quitarse="' + i + '-' + j + '" aria-label="Quitar serie">✕</button></div>';
+        }).join("") +
+        '<button class="btn-linea" data-anadirse="' + i + '">＋ Serie</button></div>';
+    }).join("");
+  }
+
+  function leerEntreno() {
+    var ejercicios = [];
+    for (var i = 0; i < entrenoEdit.ejercicios.length; i++) {
+      var ej = entrenoEdit.ejercicios[i];
+      var nombre = ej.nombre.trim();
+      var series = [];
+      for (var j = 0; j < ej.series.length; j++) {
+        var s = ej.series[j];
+        if (String(s.reps).trim() === "" && String(s.kg).trim() === "") continue;
+        var reps = leerNumero(s.reps), kg = leerNumero(s.kg);
+        if (kg === null) kg = 0;
+        if (reps === null || isNaN(reps) || reps < 1 || reps > 100 || Math.round(reps) !== reps) {
+          return { error: (nombre || "Ejercicio " + (i + 1)) + ", serie " + (j + 1) + ": las repeticiones deben ser un número entero." };
+        }
+        if (isNaN(kg) || kg < 0 || kg > 500) return { error: (nombre || "Ejercicio " + (i + 1)) + ", serie " + (j + 1) + ": revisa los kg." };
+        series.push({ reps: reps, kg: Math.round(kg * 100) / 100 });
+      }
+      if (!nombre && !series.length) continue;
+      if (!nombre) return { error: "Falta el nombre del ejercicio " + (i + 1) + "." };
+      if (!series.length) return { error: "«" + nombre + "» no tiene ninguna serie apuntada." };
+      ejercicios.push({ nombre: nombre, series: series });
+    }
+    if (!ejercicios.length) return { error: "Apunta al menos un ejercicio con una serie." };
+    return { entreno: { ejercicios: ejercicios } };
+  }
+
+  function guardarEntreno() {
+    var r = leerEntreno();
+    if (r.error) { document.getElementById("errorEntreno").textContent = r.error; return; }
+    var clave = claveFecha(fechaActual);
+    datos.entrenos[clave] = r.entreno;
+    if (tipoDelDia(clave) === "descanso" &&
+        confirm("Este día está como Descanso. ¿Lo marco como Entreno (" + fmtEntero(datos.ajustes.kcalEntreno) + " kcal)?")) {
+      obtenerDiaParaEditar(clave).tipo = "entreno";
+    }
+    if (guardarDatos()) {
+      cerrarHojas();
+      pintar();
+      mostrarAviso("✅ Entreno guardado");
+    }
+  }
+
+  function borrarEntreno() {
+    if (!confirm("¿Borrar el entreno de este día?")) return;
+    delete datos.entrenos[claveFecha(fechaActual)];
+    guardarDatos();
+    cerrarHojas();
+    pintar();
+  }
+
+  function abrirHistorial() {
+    var nombres = nombresEjercicios();
+    var html = nombres.length ? "" : '<p class="vacio">Aún no hay entrenos guardados.</p>';
+    nombres.forEach(function (n, i) {
+      var h = historialDe(n);
+      var mejor = 0;
+      h.forEach(function (x) { x.series.forEach(function (s) { if (s.kg > mejor) mejor = s.kg; }); });
+      var f = fechaDesdeClave(h[0].fecha);
+      html += '<div class="hist-ej"><button data-hist="' + i + '"><span class="nombre">' + escaparHTML(n) + '</span>' +
+        '<span class="linea">' + h.length + (h.length === 1 ? " sesión" : " sesiones") + " · última " + dos(f.getDate()) + "/" + dos(f.getMonth() + 1) +
+        (mejor ? " · máximo " + fmtDecimal(mejor) + " kg" : "") + '</span></button>' +
+        '<div class="detalle oculto" id="hist' + i + '">' + h.map(function (x) {
+          var fx = fechaDesdeClave(x.fecha);
+          return "<b>" + dos(fx.getDate()) + "/" + dos(fx.getMonth() + 1) + "/" + fx.getFullYear() + "</b>: " + x.series.map(fmtSerie).join(", ");
+        }).join("<br>") + '</div></div>';
+    });
+    document.getElementById("listaHistorial").innerHTML = html;
+    mostrar("hojaHistorial");
+  }
+
   /* ============ PESO Y CINTURA ============ */
   function medidaDe(clave) { return datos.medidas[clave] || null; }
 
@@ -2031,7 +2318,32 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
     }
     document.getElementById("notaGraficaPeso").textContent = pesos.length ? "" : "Aún no hay pesajes en estas semanas.";
     document.getElementById("notaGraficaCintura").textContent = cinturas.length ? "" : "Aún no hay medidas de cintura en estas semanas.";
+    var etiquetasPasos = [], pasos = [], sumaSem = 0, nSem = 0, sumaAnt = 0, nAnt = 0;
+    for (var d = -13; d <= 0; d++) {
+      var kp = sumarDias(hoyK, d), fp = fechaDesdeClave(kp);
+      etiquetasPasos.push(["D", "L", "M", "X", "J", "V", "S"][fp.getDay()] + " " + fp.getDate());
+      var act = datos.actividad[kp];
+      pasos.push(act ? act.pasos : null);
+      if (act && d > -7) { sumaSem += act.pasos; nSem++; }
+      if (act && d <= -7) { sumaAnt += act.pasos; nAnt++; }
+    }
+    document.getElementById("notaGraficaPasos").textContent = (nSem || nAnt)
+      ? "Media últimos 7 días: " + (nSem ? fmtEntero(sumaSem / nSem) : "—") + " pasos (" + nSem + " días con datos) · 7 días anteriores: " + (nAnt ? fmtEntero(sumaAnt / nAnt) : "—")
+      : "Aún no hay pasos. Usa el atajo y «⌚ Pegar Garmin».";
     cargarLibreriaGraficas().then(function () {
+      if (graficas.graficaPasos) { graficas.graficaPasos.destroy(); delete graficas.graficaPasos; }
+      graficas.graficaPasos = new Chart(document.getElementById("graficaPasos"), {
+        type: "bar",
+        data: { labels: etiquetasPasos, datasets: [{ label: "Pasos", data: pasos, backgroundColor: "#30d158", borderRadius: 4 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return fmtEntero(c.parsed.y) + " pasos"; } } } },
+          scales: {
+            x: { ticks: { color: "#8e8e93", maxRotation: 0, autoSkip: true, maxTicksLimit: 7 }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#8e8e93", callback: function (v) { return fmtEntero(v); } }, grid: { color: "rgba(84,84,88,.35)" } }
+          }
+        }
+      });
       dibujarGrafica("graficaPeso", etiquetasP, [
         { label: "Peso", data: pesos, borderColor: "rgba(10,132,255,.6)", backgroundColor: "#0a84ff", pointRadius: 3, borderWidth: 1, showLine: false },
         { label: "Media 7 días", data: medias, borderColor: "#30d158", backgroundColor: "#30d158", pointRadius: 0, borderWidth: 3, tension: .3 }
@@ -2139,7 +2451,7 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
   }
 
   /* ============ NAVEGACIÓN ENTRE HOJAS ============ */
-  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner", "hojaAjustes", "hojaPeso", "hojaProgreso"];
+  var HOJAS = ["hojaFormulario", "hojaRevision", "hojaImportar", "hojaFavoritas", "hojaUsarFav", "hojaEscaner", "hojaAjustes", "hojaPeso", "hojaProgreso", "hojaEntreno", "hojaHistorial"];
   function mostrar(id) {
     if (id !== "hojaEscaner") pararCamara();
     HOJAS.forEach(function (h) {
@@ -2175,6 +2487,53 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
   document.getElementById("cerrarProgreso").addEventListener("click", cerrarHojas);
   document.getElementById("tarjetaMantenimiento").addEventListener("click", function (e) {
     if (e.target.id === "aplicarPropuesta") aplicarPropuesta();
+  });
+
+  // Garmin y entrenos
+  document.getElementById("botonGarmin").addEventListener("click", pegarGarmin);
+  document.getElementById("botonEntreno").addEventListener("click", abrirEntreno);
+  document.getElementById("cancelarEntreno").addEventListener("click", cerrarHojas);
+  document.getElementById("guardarEntreno").addEventListener("click", guardarEntreno);
+  document.getElementById("borrarEntreno").addEventListener("click", borrarEntreno);
+  document.getElementById("abrirHistorial").addEventListener("click", abrirHistorial);
+  document.getElementById("volverEntreno").addEventListener("click", function () { mostrar("hojaEntreno"); });
+  document.getElementById("anadirEjercicio").addEventListener("click", function () {
+    entrenoEdit.ejercicios.push({ nombre: "", series: [{ reps: "", kg: "" }] });
+    pintarEntreno();
+    var entradas = document.querySelectorAll('#listaEjercicios input[data-campo="nombre"]');
+    if (entradas.length) entradas[entradas.length - 1].focus();
+  });
+  document.getElementById("listaEjercicios").addEventListener("input", function (e) {
+    var t = e.target, i = +t.dataset.ej;
+    if (!t.dataset.campo || !entrenoEdit.ejercicios[i]) return;
+    document.getElementById("errorEntreno").textContent = "";
+    if (t.dataset.campo === "nombre") {
+      entrenoEdit.ejercicios[i].nombre = t.value;
+      document.getElementById("ult" + i).textContent = textoUltimaVez(t.value);
+    } else {
+      entrenoEdit.ejercicios[i].series[+t.dataset.se][t.dataset.campo] = t.value;
+    }
+  });
+  document.getElementById("listaEjercicios").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.anadirse !== undefined) {
+      var ej = entrenoEdit.ejercicios[+b.dataset.anadirse];
+      var ult = ej.series[ej.series.length - 1];
+      ej.series.push(ult ? { reps: ult.reps, kg: ult.kg } : { reps: "", kg: "" }); // copia la serie anterior
+      pintarEntreno();
+    } else if (b.dataset.quitarse) {
+      var p = b.dataset.quitarse.split("-");
+      entrenoEdit.ejercicios[+p[0]].series.splice(+p[1], 1);
+      pintarEntreno();
+    } else if (b.dataset.quitarej !== undefined) {
+      entrenoEdit.ejercicios.splice(+b.dataset.quitarej, 1);
+      pintarEntreno();
+    }
+  });
+  document.getElementById("listaHistorial").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-hist]");
+    if (b) document.getElementById("hist" + b.dataset.hist).classList.toggle("oculto");
   });
 
   // Ajustes
@@ -2313,7 +2672,7 @@ label.campo input:focus, textarea.pegado:focus { box-shadow: 0 0 0 2px var(--ace
     }
   });
 
-  document.getElementById("textoVersion").textContent = "Versión " + VERSION_APP + " · Fase 6";
+  document.getElementById("textoVersion").textContent = "Versión " + VERSION_APP + " · Fase 7";
   pintar();
   comprobarVersion();
   </script>
